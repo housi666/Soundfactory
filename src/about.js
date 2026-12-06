@@ -1,11 +1,12 @@
-// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
 // Info-Fenster (P19): Tipps, Changelog, Update (P29), Rechtstexte, Support. Kopf nach P15.
 import { VERSION } from './version.js';
 import { icon } from './icons.js';
 
 const $ = s => document.querySelector(s);
 const app = window.sfApp || null; // nur in der Desktop-App vorhanden
-const credit = `<i class="wordmark" role="img" aria-label="${VERSION.product}"></i> <span>v${VERSION.version} · Build ${VERSION.build}</span> <span>Made by Housi</span> <span>Coded with Claude</span>`;
+const creditText = `<span>v${VERSION.version} · Build ${VERSION.build}</span> <span>Made by Housi</span> <span>Coded with Claude</span>`;
+const credit = `<i class="wordmark" role="img" aria-label="${VERSION.product}"></i> ${creditText}`;
 
 const TABS = [
   ['tips', 'info', 'Tipps'],
@@ -136,7 +137,7 @@ export function initAbout() {
   $('#credit').innerHTML = credit;
   const el = $('#about');
   el.innerHTML = `<div class="win">
-    <header>${credit}<button class="close" title="Schliessen (Esc)">${icon('close')}</button></header>
+    <header><i class="wordmark2" role="img" aria-label="${VERSION.product}"></i>${creditText}<button class="close" title="Schliessen (Esc)">${icon('close')}</button></header>
     <nav class="tabs">${TABS.map(([id, ic, name]) => `<button data-tab="${id}" title="${name}">${icon(ic)}<span>${name}</span></button>`).join('')}</nav>
     <div class="body"></div></div>`;
   el.addEventListener('click', e => {

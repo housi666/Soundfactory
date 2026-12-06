@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
 // Spieldaten: Waren, Gebaeude, Balancing. Reine Daten, keine Logik.
 // Massstab: 1 Kachel = 1 Meter. Strassen liegen auf einem 5-m-Raster (2 Spuren à 2,5 m).
 

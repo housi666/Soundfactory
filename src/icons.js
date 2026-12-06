@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
 // Linien-Icons nach P8: Strichstärke 1.8, runde Enden, 24×24. Eigene Zeichnungen.
 const P = {
   // Werkzeuge

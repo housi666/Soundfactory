@@ -1,7 +1,7 @@
-// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
 // Erzeugt aus Icons\SoundFactory.svg (Housis Vorlage) die Logo-Dateien.
-// Vorlage (Stand 06.12.2026 22:49): Konturen-Stil, Gruppe g10 = Wortmarke zweizeilig mit Kreis,
-// Gruppe g9 = Monogramm S◦F.
+// Vorlage (Stand 06.12.2026 22:59): Konturen-Stil. Wortmarke = text5, text2, g10, path7-3;
+// Monogramm S◦F = path1, path1-2, path7-39, path7-3-7.
 //   src/assets/logo-sf.svg            Monogramm (Farbe über CSS-Maske)
 //   src/assets/logo-wordmark2.svg     Wortmarke zweizeilig (nur mit --wordmark)
 //   build/icon.png                    App-Icon 512×512 (Monogramm auf dunklem Grund)
@@ -42,7 +42,10 @@ app.whenReady().then(async () => {
       g.remove();
       return { html, b: { x: b.x, y: b.y, w: b.width, h: b.height } };
     };
-    return { word: pick(['g10', 'path7-3']), sf: pick(['g9']) };
+    return {
+      word: pick(['text5', 'text2', 'g10', 'path7-3']),            // SOUND, ACTORY, F mit Kreis
+      sf: pick(['path1', 'path1-2', 'path7-39', 'path7-3-7']),     // S, F, Kreis
+    };
   })()`);
   const out = (p, pad) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(p.b.x - pad).toFixed(2)} ${(p.b.y - pad).toFixed(2)} ${(p.b.w + 2 * pad).toFixed(2)} ${(p.b.h + 2 * pad).toFixed(2)}">${p.html}</svg>\n`;
   fs.writeFileSync(path.join(root, 'src', 'assets', 'logo-sf.svg'), out(parts.sf, 0.6));

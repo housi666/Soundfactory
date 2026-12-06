@@ -2,6 +2,11 @@ Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
 Soundfactory – Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.1.2.0 · Build 5 · 06.12.2026 23:03
+- Neues Logo im Konturen-Stil: Wortmarke «SOUND FACTORY» zweizeilig im Ladebildschirm und Info-Fenster
+- Neues App-Icon und Monogramm S◦F in der Kopfzeile
+- RoadMap: Forschung sowie Speicherfunktion und Spielstandverwaltung aufgenommen
+
 v0.1.2.0 · Build 3 · 06.12.2026 22:35
 - Massstab: 1 Kachel = 1 Meter. Strassen zweispurig, 5 m breit (Spur 2,5 m), LKW 2,5 m breit, Bäume rund 9 m hoch
 - Karte 300 × 300 m, Fabrikhalle 30 × 20 m, Gebäude mit echten Massen

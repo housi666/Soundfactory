@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
 // Weltsimulation: Wald, Forstbetrieb, Strassen, LKW, externe Partner, Fabriken.
 // Kennt weder DOM noch Three.js, damit sie headless testbar ist.
 // Massstab: 1 Feld = 1 m. Strassen liegen auf einem eigenen 5-m-Raster (Strassenzellen).

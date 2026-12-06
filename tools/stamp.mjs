@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
 // Versionsregel (P9, P26, O5): version.json ist die einzige Quelle.
 //   node tools/stamp.mjs           -> nur Kopfzeilen und src/version.js aktualisieren
 //   node tools/stamp.mjs --build   -> Build-Nummer +1 und Datum auf heute (macht bauen.ps1)

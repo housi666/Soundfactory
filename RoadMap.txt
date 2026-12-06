@@ -17,6 +17,7 @@ Pre-Alpha
 
 Alpha
 [ ] Forschung: Maschinen, Instrumente und Verbesserungen freischalten
+[ ] Speicherfunktion und Spielstandverwaltung: mehrere Speicherplätze mit Namen, Datum und Vorschaubild, Laden, Löschen, Autospeichern, Export/Import als Datei
 [ ] Stufe 2: weiteres Instrument (z. B. Gitarre: Korpus, Hals, Elektronik)
 [ ] Mehrere Fabriken und Hallen-Ausbau
 [ ] Statistik-Fenster (Einnahmen, Ausgaben, Produktion)
@@ -24,7 +25,6 @@ Alpha
 
 Beta
 [ ] Test-Checkliste
-[ ] Spielstände verwalten (mehrere Speicherplätze)
 
 Prerelease
 [ ] Feinschliff, Leistung
@@ -38,6 +38,7 @@ Wichtig
 - Wald → Transport (LKW) → Forstbetrieb → Transport → Verarbeitung mit mehreren Maschinen, wie Production Line / Automation Empire
 - 3 Stufen von Brett zu Flöte; Bretter werden extern produziert
 - Forschung (06.12.2026)
+- Speicherfunktion und Spielstandverwaltung (06.12.2026)
 
 Mittel
 
