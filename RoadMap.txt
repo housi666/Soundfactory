@@ -16,6 +16,7 @@ Pre-Alpha
 [x] Eigenes App-Icon
 
 Alpha
+[ ] Glänzende Display-Knöpfe für alle Knöpfe (P20 Glasfläche mit Lichtstreifen im gleichen Takt, aus bei «weniger Bewegung»; P21 Klick-Rückmeldung; P28 Farbe je Aufgabe)
 [ ] Forschung: Maschinen, Instrumente und Verbesserungen freischalten
 [ ] Förderband-Stufen 2 und höher festlegen (Durchsatz, Kosten)
 [ ] Tanne (fir_tree_01, Poly Haven) als Baummodell: GLB stark vereinfacht mit kleinen Texturen nötig (Blender)
@@ -47,6 +48,7 @@ Wichtig
 - 3 Stufen von Brett zu Flöte; Bretter werden extern produziert
 - Forschung (06.12.2026)
 - Speicherfunktion und Spielstandverwaltung (06.12.2026)
+- Meine üblichen glänzenden Display-Knöpfe (06.12.2026)
 
 Mittel
 
@@ -59,7 +61,7 @@ OFFEN
 
 F1 Schrift Inter (E12) ist nicht auf dem Rechner installiert; zurzeit Ersatzschrift Segoe UI. Inter mitliefern? (Download nötig, P57)
 F2 Akzentfarbe nach O4 festlegen (zurzeit Gelb #f2c84b)
-F3 Glänzende Display-Knöpfe (P20, P21, P28) oder flache Knöpfe wie Lyricster/Traffiterium?
+F3 erledigt: glänzende Display-Knöpfe (P20, P21, P28), in die RoadMap Alpha aufgenommen (06.12.2026)
 F4 erledigt: Repo housi666/Soundfactory, Release Build 2 (06.12.2026)
 
 ZUKUNFT
