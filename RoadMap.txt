@@ -5,7 +5,7 @@ Version 0.1.1.0 · Build 2 · 06.12.2026 · Phase: Pre-Alpha
 FAHRPLAN
 
 Pre-Alpha
-[x] Spielbare Kette Wald → Forstbetrieb → LKW → externe Sägerei → Fabrikhalle → Handelskontor
+[x] Spielbare Kette Wald → Forstbetrieb → Förderband → externe Sägerei → Fabrikhalle → Handelskontor
 [x] Fabrikhalle mit 3 Maschinenstufen (Brett → Kantel → Korpus → Blockflöte)
 [x] 3D-Grafik mit Kenney-Modellen
 [x] Symbole statt Text
@@ -17,6 +17,7 @@ Pre-Alpha
 
 Alpha
 [ ] Forschung: Maschinen, Instrumente und Verbesserungen freischalten
+[ ] Förderband-Stufen 2 und höher festlegen (Durchsatz, Kosten)
 [ ] Speicherfunktion und Spielstandverwaltung: mehrere Speicherplätze mit Namen, Datum und Vorschaubild, Laden, Löschen, Autospeichern, Export/Import als Datei
 [ ] Stufe 2: weiteres Instrument (z. B. Gitarre: Korpus, Hals, Elektronik)
 [ ] Mehrere Fabriken und Hallen-Ausbau
@@ -36,6 +37,10 @@ DEINE EINTRÄGE
 
 Wichtig
 - Wald → Transport (LKW) → Forstbetrieb → Transport → Verarbeitung mit mehreren Maschinen, wie Production Line / Automation Empire
+- 06.12.2026: Transport nur noch über Förderbänder, keine LKW und Strassen
+- Förderbänder in Stufen: Stufe 1 = 20 Waren/min, weitere Stufen werden später definiert
+- Forstbetrieb ohne Arbeiter: 20 Baumstämme/min bei rund 80 % Waldfläche im Umkreis
+- Begriff «Baumstamm / Baumstämme» statt «Rundholz»
 - 3 Stufen von Brett zu Flöte; Bretter werden extern produziert
 - Forschung (06.12.2026)
 - Speicherfunktion und Spielstandverwaltung (06.12.2026)
@@ -61,6 +66,7 @@ ZUKUNFT
 ERLEDIGT
 
 Gross
+- 06.12.2026 Transport über Förderbänder statt LKW und Strassen, Forstbetrieb ohne Arbeiter
 - 06.12.2026 Massstab in Metern, Uhr mit Tag-Nacht-Wechsel, Tempo 0,5× bis 8×
 - 06.12.2026 3D-Grafik mit Kenney-Modellen
 - 06.12.2026 Update-Funktion über GitHub mit SHA-256-Prüfung

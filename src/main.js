@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
+// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Sim } from './game/sim.js';
@@ -9,11 +9,12 @@ import { icon, BUILD_ICON } from './icons.js';
 import { initAbout, openAbout } from './about.js';
 import {
   MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, WORLD_MENU, HALL_MENU,
-  TRUCK, STAGE1_GOAL, ROAD, SPEEDS, DAY,
+  STAGE1_GOAL, SPEEDS, DAY, CONVEYOR_TIERS,
 } from './game/defs.js';
 
-const SAVE_KEY = 'soundfactory.save.v3';
-localStorage.removeItem('soundfactory.save.v2'); // alter Massstab, nicht mehr ladbar
+const SAVE_KEY = 'soundfactory.save.v4';
+// Aeltere Spielstaende (LKW/Strassen) sind nicht mehr ladbar
+for (const k of ['soundfactory.save.v2', 'soundfactory.save.v3']) localStorage.removeItem(k);
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString('de-CH');
 const money = n => `Fr. ${fmt(n)}`;
@@ -76,13 +77,15 @@ applyCam(cams.world);
 function ctx() {
   if (state.view === 'world') {
     return {
-      defs: WORLD_BUILDINGS, menu: WORLD_MENU, line: 'road', step: ROAD,
+      defs: WORLD_BUILDINGS, menu: WORLD_MENU, line: 'conveyor', step: 1,
       canPlace: (t, x, z) => sim.canPlace(t, x, z),
-      place: (t, x, z) => sim.place(t, x, z),
+      place: (t, x, z, dir) => sim.place(t, x, z, dir),
+      rotate: (x, z) => sim.rotate(x, z),
+      touch: () => { sim.dirty = true; },
       remove: (x, z) => sim.remove(x, z),
       at: (x, z) => sim.buildingAt(x, z),
       get: id => sim.buildings.get(id),
-      existsLine: (x, z) => sim.roadAt(x, z),
+      existsLine: (x, z) => !!sim.beltAt(x, z),
     };
   }
   const h = state.factory.hall;
@@ -94,6 +97,8 @@ function ctx() {
     at: (x, z) => h.partAt(x, z),
     get: id => h.parts.get(id),
     existsLine: (x, z) => h.partAt(x, z)?.type === 'conveyor',
+    rotate: (x, z) => h.rotate(x, z),
+    touch: () => { h.dirty = true; },
     hall: h,
   };
 }
@@ -301,7 +306,7 @@ function click(t) {
     let placed = 0, err = null;
     for (const cell of cells) {
       if (c.existsLine(cell.x, cell.z)) {
-        if (type === 'conveyor') { c.at(cell.x, cell.z).dir = cell.dir; c.hall.dirty = true; }
+        if (type === 'conveyor') { c.at(cell.x, cell.z).dir = cell.dir; c.touch(); }
         continue;
       }
       const r = c.place(type, cell.x, cell.z, cell.dir);
@@ -319,7 +324,6 @@ function click(t) {
     audio.click();
     state.selected = { view: state.view, id: r.id };
     if (type === 'factory') { updateTabs(); toast(icon('factory') + ' → ' + icon('hall')); }
-    if (!sim.trucks.length && type === 'garage') toast(icon('garage') + ' → ' + icon('truck') + ' +');
     renderInfo();
   } else toast(r.reason, 'err');
   updateGhost();
@@ -337,7 +341,7 @@ window.addEventListener('keydown', e => {
     else if (state.view === 'hall') enterWorld();
   } else if (e.code === 'KeyR') {
     if (state.tool.kind === 'build' && state.tool.type === 'conveyor') { state.dir = (state.dir + 1) % 4; updateGhost(); }
-    else if (state.view === 'hall' && state.hover) { if (c.hall.rotate(state.hover.x, state.hover.z)) audio.click(); }
+    else if (state.hover) { if (c.rotate(state.hover.x, state.hover.z)) audio.click(); }
   } else if (e.code === 'KeyX' || e.code === 'Delete') setTool({ kind: 'demolish' });
   else if (e.code === 'Space') { setSpeed(state.speed ? 0 : state.prevSpeed || 1); e.preventDefault(); }
   else if (['NumpadAdd', 'Equal', 'BracketRight'].includes(e.code)) stepSpeed(1);
@@ -413,8 +417,6 @@ $('#newgame').onclick = () => {
   localStorage.removeItem(SAVE_KEY);
   sim = new Sim().generate();
   state.factory = null;
-  renderer.truckMeshes.forEach(g => g.removeFromParent());
-  renderer.truckMeshes.clear();
   enterWorld();
   cams.world.target.set(MAP_SIZE / 2, 0, MAP_SIZE / 2);
   cams.world.offset.set(0, 130, 110);
@@ -438,17 +440,13 @@ function updateTop() {
 }
 
 // ---------- Infofenster ----------
-const TRUCK_STATE = {
-  idle: ['garage', 'wartet'], toSrc: ['truck', 'fährt zur Abholung'], loading: ['update', 'lädt'],
-  toDst: ['truck', 'liefert'], unloading: ['update', 'entlädt'], return: ['garage', 'fährt zurück'],
-};
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const chip = (k, v) => `<span class="chip" title="${ITEMS[k].name}" style="--c:${hex(ITEMS[k].color)}">${icon(k)}${v}</span>`;
 const bufList = buf => Object.entries(buf).filter(([, v]) => v > 0).map(([k, v]) => chip(k, v)).join(' ') || '<span class="dim">–</span>';
 const recipeHtml = r => Object.entries(r.in).map(([k, n]) => chip(k, n)).join(' ') + ' <span class="arrow">→</span> ' +
   Object.entries(r.out).map(([k, n]) => chip(k, n)).join(' ') + ` <span class="dim" title="Taktzeit">${icon('wait')}${r.time}s</span>`;
 function statusIcon(st = '') {
-  if (/produziert|arbeitet|sägt|läuft|Holzfäller arbeiten|in Betrieb|pflanzt|LKW$/.test(st)) return icon('ok', 'good');
+  if (/produziert|arbeitet|sägt|läuft|volle Leistung|in Betrieb/.test(st)) return icon('ok', 'good');
   if (/wartet|leer|bereit/.test(st)) return icon('wait', 'dim');
   if (/voll/.test(st)) return icon('full', 'warn');
   return icon('warn', 'warn');
@@ -469,10 +467,13 @@ function renderInfo() {
   else if (b.type !== 'conveyor') rows.push(`<p class="desc">${def.desc}</p>`);
   if (b.status && b.type !== 'market_ext') rows.push(`<p class="status">${statusIcon(b.status)}<span>${b.status}</span></p>`);
 
-  if (state.view === 'world') {
+  if (b.type === 'conveyor') {
+    rows.push(`<p class="row" title="Richtung · Waren auf dem Band · Stufe">${['→', '↓', '←', '↑'][b.dir]} · ${b.items.length} ${icon('square')} · <span class="dim">Stufe ${b.tier} · ${CONVEYOR_TIERS[b.tier].rate}/min</span></p><button data-act="rotate" title="Drehen (R)">${icon('rotate')}</button>`);
+  } else if (state.view === 'world') {
     if (b.type === 'forestry') {
-      rows.push(`<p class="row" title="Lager">${icon('full')}${bufList(b.outBuf)}<span class="dim">/ ${def.store}</span></p>`);
-      rows.push(b.workers.map((w, i) => bar('person', w.target >= 0 ? w.progress / def.chopTime : 0, `Holzfäller ${i + 1}`)).join(''));
+      const rate = def.rate * Math.min(1, b.cover / def.fullCover);
+      rows.push(bar('tree', b.cover, `Waldfläche im Umkreis: ${Math.round(b.cover * 100)} % (volle Leistung ab ${def.fullCover * 100} %)`));
+      rows.push(`<p class="row" title="Baumstämme pro Minute (bei 1×) · Lager">${chip('log', Math.round(rate) + '/min')} · ${icon('full')}${bufList(b.outBuf)}<span class="dim">/ ${def.store}</span></p>`);
     } else if (b.type === 'sawmill_ext') {
       rows.push(`<p class="row" title="Eingang">${icon('dock_in')}${bufList(b.inBuf)}</p><p class="row" title="Abholbereit">${icon('dock_out')}${bufList(b.outBuf)}</p>`);
       rows.push(bar('sawmill', b.working ? b.progress / def.recipe.time : 0, 'Sägen'));
@@ -480,22 +481,11 @@ function renderInfo() {
     } else if (b.type === 'factory') {
       rows.push(`<p class="row" title="Wareneingang">${icon('dock_in')}${bufList(b.inBuf)}</p><p class="row" title="Warenausgang">${icon('dock_out')}${bufList(b.outBuf)}</p>`);
       rows.push(`<button class="primary" data-act="hall" title="Halle betreten (Tab)">${icon('hall')}</button>`);
-    } else if (b.type === 'garage') {
-      const own = sim.trucks.filter(t => t.garage === b.id);
-      rows.push(`<p class="row dim" title="Anzahl LKW · Ladung je LKW · Unterhalt pro Spielstunde">${icon('truck')}${own.length} · ${icon('full')}${TRUCK.capacity} · ${icon('money')}${TRUCK.upkeep}/h</p>`);
-      rows.push('<ul class="trucks">' + own.map(t => {
-        const [ic, txt] = TRUCK_STATE[t.state];
-        return `<li title="${t.status || txt}">${icon(t.status ? 'warn' : ic)}<b>${t.id}</b>${t.cargo ? chip(t.cargo.item, t.cargo.n) : `<span class="dim">${t.status || txt}</span>`}</li>`;
-      }).join('') + '</ul>');
-      rows.push(`<button class="primary" data-act="truck" title="LKW kaufen">${icon('truck')}+ ${money(TRUCK.cost)}</button>`);
     } else if (b.type === 'market_ext') {
       rows.push(`<p class="row" title="Preis · Preisniveau · verkauft">${chip('flute', '')}${money(ITEMS.flute.price * sim.prices.flute)} · ${Math.round(sim.prices.flute * 100)} % · ${icon('ok')}${sim.sold.flute}</p>`);
     }
-    if (!def.external && !sim.docks(b).length) rows.push(`<p class="warn">${icon('warn')}${icon('road')} Kein Strassenanschluss</p>`);
   } else {
-    if (b.type === 'conveyor') {
-      rows.push(`<p class="row">${['→', '↓', '←', '↑'][b.dir]} · ${b.items.length} ${icon('square')}</p><button data-act="rotate" title="Drehen (R)">${icon('rotate')}</button>`);
-    } else if (def.recipe) {
+    if (def.recipe) {
       rows.push(`<p class="row" title="Eingang">${icon('dock_in')}${bufList(b.inBuf)}</p><p class="row" title="Ausgang">${icon('dock_out')}${bufList(b.outBuf)}</p>`);
       rows.push(bar('wait', b.working ? b.progress / def.recipe.time : 0, 'Fortschritt'));
       rows.push(`<p class="dim small" title="Unterhalt pro Spielstunde">${icon('money')}${def.upkeep}/h</p>`);
@@ -517,8 +507,7 @@ $('#info').addEventListener('click', e => {
   const c = ctx();
   const b = c.get(state.selected.id);
   if (act === 'hall') enterHall(b);
-  else if (act === 'truck') { const r = sim.buyTruck(b.id); if (!r.ok) toast(r.reason, 'err'); }
-  else if (act === 'rotate') { c.hall.rotate(b.x, b.z); }
+  else if (act === 'rotate') { c.rotate(b.x, b.z); }
   else if (act === 'remove') { const r = c.remove(b.x, b.z); if (r.ok) { state.selected = null; updateTabs(); } else toast(r.reason, 'err'); }
   renderInfo();
 });
@@ -527,22 +516,19 @@ $('#info').addEventListener('click', e => {
 function roadmap() {
   const all = [...sim.buildings.values()];
   const of = t => all.filter(b => b.type === t);
-  const linked = (as, bs) => as.some(a => bs.some(b => {
-    const da = sim.docks(a), db = sim.docks(b);
-    return da.length && db.length && sim.findPath(da[0], db);
-  }));
+  // Verbunden = Ware ist ueber ein Band angekommen
+  const got = (bs, item) => bs.some(b => b.got && b.got[item]);
   const saw = of('sawmill_ext'), mkt = of('market_ext'), fo = of('forestry'), fa = of('factory');
   const machines = new Set(fa.flatMap(f => [...f.hall.parts.values()].map(p => p.type)));
   const sold = sim.sold[STAGE1_GOAL.item];
   const steps = [
     [[icon('forestry')], 'Forstbetrieb am Wald bauen', fo.length > 0],
-    [[icon('forestry'), icon('road'), icon('sawmill')], 'Strasse vom Forstbetrieb zur externen Sägerei', linked(fo, saw)],
-    [[icon('garage'), '+', icon('truck')], 'Fuhrpark bauen und LKW kaufen', sim.trucks.length > 0],
-    [[icon('factory'), icon('road'), icon('sawmill')], 'Instrumentenfabrik bauen und an die Sägerei anschliessen', linked(fa, saw)],
+    [[icon('forestry'), icon('conveyor'), icon('sawmill')], 'Förderband vom Forstbetrieb zur externen Sägerei', got(saw, 'log')],
+    [[icon('sawmill'), icon('conveyor'), icon('factory')], 'Instrumentenfabrik bauen und per Band mit der Sägerei verbinden', got(fa, 'board')],
     [[icon('hall'), icon('saw')], 'Halle: Zuschnittsäge (Stufe 1)', machines.has('saw')],
     [[icon('hall'), icon('lathe')], 'Halle: Drechselbank (Stufe 2)', machines.has('lathe')],
     [[icon('hall'), icon('drill')], 'Halle: Bohr- & Stimmstation (Stufe 3)', machines.has('drill')],
-    [[icon('factory'), icon('road'), icon('market')], 'Fabrik mit dem Handelskontor verbinden', linked(fa, mkt)],
+    [[icon('factory'), icon('conveyor'), icon('market')], 'Fabrik per Band mit dem Handelskontor verbinden', got(mkt, 'flute')],
     [[icon('flute'), `${Math.min(sold, STAGE1_GOAL.count)}/${STAGE1_GOAL.count}`], `${STAGE1_GOAL.count} Blockflöten verkaufen`, sold >= STAGE1_GOAL.count],
   ];
   const firstOpen = steps.findIndex(s => !s[2]);
@@ -585,7 +571,7 @@ function frame(now) {
     if (sim.dirty || slow > 0.5) { renderer.syncWorld(sim); slow = 0; }
     renderer.setFocus(controls.target.x, controls.target.z);
     renderer.setTime(sim.clock);
-    renderer.updateTrucks(sim);
+    renderer.updateWorldItems();
     const sel = state.selected && state.selected.view === 'world' ? state.selected.id : null;
     renderer.highlight(renderer.worldBuildings, sel);
     const b = sel && sim.buildings.get(sel);

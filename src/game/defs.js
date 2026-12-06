@@ -1,11 +1,8 @@
-// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
+// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
 // Spieldaten: Waren, Gebaeude, Balancing. Reine Daten, keine Logik.
-// Massstab: 1 Kachel = 1 Meter. Strassen liegen auf einem 5-m-Raster (2 Spuren à 2,5 m).
+// Massstab: 1 Kachel = 1 Meter. Transport nur ueber Foerderbaender (Welt und Halle).
 
 export const MAP_SIZE = 300;         // Weltkarte in Metern (300 × 300 m)
-export const ROAD = 5;               // Strassenraster in Metern
-export const ROAD_N = MAP_SIZE / ROAD;
-export const LANE = 2.5;             // Spurbreite in Metern
 export const START_MONEY = 20000;
 
 // Zeit: 60 echte Sekunden = 1 Spielstunde bei 1×
@@ -16,62 +13,52 @@ export const SPEEDS = [0, 0.5, 1, 2, 4, 8];
 
 // Waren der Stufe 1
 export const ITEMS = {
-  log:    { name: 'Rundholz',      price: 3,  color: 0x7a4a22 },
+  log:    { name: 'Baumstamm', plural: 'Baumstämme', price: 3,  color: 0x7a4a22 },
   board:  { name: 'Brett',         price: 8,  color: 0xc8955a },
   square: { name: 'Kantel',        price: 4,  color: 0xd9b27a },
   body:   { name: 'Flötenkorpus',  price: 14, color: 0xe8d3a1 },
   flute:  { name: 'Blockflöte',    price: 55, color: 0xf2c84b },
 };
 
-// Wer nimmt welche Ware per LKW an (Gebaeudetypen der Welt)
-export const ROUTING = {
-  log: ['sawmill_ext'],
-  board: ['factory'],
-  flute: ['market_ext'],
+// Welche Ware ein Weltgebaeude ueber ein Band annimmt
+export const ACCEPTS = {
+  sawmill_ext: ['log'],
+  factory: ['board'],
+  market_ext: ['flute'],
 };
 
 // ---------- Weltgebaeude (w × d in Metern, upkeep pro Spielstunde) ----------
 export const WORLD_BUILDINGS = {
-  road: {
-    name: 'Strasse', w: ROAD, d: ROAD, cost: 60, upkeep: 0,
-    desc: 'Zweispurig, 5 m breit. LKW fahren nur auf Strassen. Ziehen zum Bauen.',
+  conveyor: {
+    name: 'Förderband Stufe 1', w: 1, d: 1, cost: 10, upkeep: 0, tier: 1,
+    desc: 'Transportiert bis 20 Waren pro Minute zwischen Gebäuden. Ziehen zum Bauen, R dreht.',
   },
   forestry: {
     name: 'Forstbetrieb', w: 12, d: 10, cost: 1500, upkeep: 40,
-    radius: 30, workers: 2, chopTime: 6, plantTime: 3, store: 40,
-    desc: 'Fällt ausgewachsene Bäume im Umkreis, forstet wieder auf und lagert Rundholz für den LKW.',
-  },
-  garage: {
-    name: 'Fuhrpark', w: 15, d: 10, cost: 800, upkeep: 20,
-    desc: 'Hier kaufst du LKW. Sie übernehmen automatisch alle Transporte.',
+    radius: 20, rate: 20, fullCover: 0.8, plantTime: 2, store: 40,
+    desc: 'Liefert bis 20 Baumstämme pro Minute (bei 1×), wenn rund 80 % der Fläche im Umkreis bewaldet sind. Forstet selbst auf.',
   },
   factory: {
     name: 'Instrumentenfabrik', w: 30, d: 20, cost: 4000, upkeep: 60, inStore: 40, outStore: 40,
-    desc: 'Fabrikhalle 30 × 20 m. Bretter kommen per LKW an, drinnen stellst du Maschinen auf.',
+    desc: 'Fabrikhalle 30 × 20 m. Bretter kommen per Band an, drinnen stellst du Maschinen auf.',
   },
   sawmill_ext: {
     name: 'Externe Sägerei', w: 20, d: 15, cost: 0, upkeep: 0, external: true,
     recipe: { in: { log: 1 }, out: { board: 2 }, time: 3 }, inStore: 60, outStore: 60, fee: 2,
-    desc: 'Lohnschnitt: 1 Rundholz → 2 Bretter. Gebühr 2 pro Brett.',
+    desc: 'Lohnschnitt: 1 Baumstamm → 2 Bretter. Gebühr 2 pro Brett.',
   },
   market_ext: {
     name: 'Handelskontor', w: 15, d: 12, cost: 0, upkeep: 0, external: true,
     desc: 'Kauft fertige Instrumente. Viele Verkäufe drücken den Preis.',
   },
 };
-export const WORLD_MENU = ['road', 'forestry', 'garage', 'factory'];
-
-// LKW: 2,5 m breit; Tempo in Metern pro echter Sekunde bei 1×
-export const TRUCK = {
-  cost: 2000, upkeep: 30, capacity: 12, speed: 8, loadTime: 2,
-  minLoad: 6, // faehrt erst los, wenn so viel bereitliegt (oder Lager voll)
-};
+export const WORLD_MENU = ['conveyor', 'forestry', 'factory'];
 
 // ---------- Hallen-Einrichtung (size in Metern) ----------
 export const HALL_BUILDINGS = {
   conveyor: {
-    name: 'Förderband', size: 1, cost: 10, upkeep: 0,
-    desc: 'Transportiert Teile. Ziehen zum Bauen, R dreht.',
+    name: 'Förderband Stufe 1', size: 1, cost: 10, upkeep: 0, tier: 1,
+    desc: 'Transportiert bis 20 Teile pro Minute. Ziehen zum Bauen, R dreht.',
   },
   saw: {
     name: 'Zuschnittsäge', size: 2, cost: 900, upkeep: 20,
@@ -94,7 +81,7 @@ export const HALL_BUILDINGS = {
   },
   dock_out: {
     name: 'Warenausgang', size: 2, cost: 0, upkeep: 0, fixed: true,
-    desc: 'Nimmt fertige Instrumente an und lagert sie für den LKW.',
+    desc: 'Nimmt fertige Instrumente an und gibt sie nach draussen auf die Bänder.',
   },
 };
 export const HALL_MENU = ['conveyor', 'saw', 'lathe', 'drill'];
@@ -104,13 +91,20 @@ export const HALL_W = WORLD_BUILDINGS.factory.w;
 export const HALL_H = WORLD_BUILDINGS.factory.d;
 
 // Baeume
-export const TREE_GROW_TIME = 4 * HOUR;  // 4 Spielstunden bis schlagreif
+export const TREE_GROW_TIME = 2 * HOUR;  // 2 Spielstunden bis ausgewachsen
 export const START_FOREST_CLUSTERS = 9;
-export const TREE_DENSITY = 0.09;        // Anteil der Quadratmeter mit Baum im Wald
+export const TREE_DENSITY = 0.22;        // Anteil der Quadratmeter mit Baum im Startwald
+export const TREE_AREA = 4;              // Fläche, die ein Baum bedeckt (m², Krone 2 × 2 m)
 
 // Foerderband (Meter pro Sekunde, Mindestabstand in Metern)
 export const CONVEYOR_SPEED = 1.6;
 export const CONVEYOR_SPACING = 0.34;
+// Bandstufen: Durchsatz in Waren pro Minute (bei 1×). Weitere Stufen folgen.
+export const CONVEYOR_TIERS = {
+  1: { rate: 20 },
+};
+// Mindestabstand in Sekunden zwischen zwei Waren, die auf ein Bandstueck kommen
+export const beltGap = tier => 60 / CONVEYOR_TIERS[tier || 1].rate;
 
 // Markt
 export const PRICE_DROP_PER_SALE = 0.01;

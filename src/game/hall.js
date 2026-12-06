@@ -1,8 +1,8 @@
-// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
+// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
 // Innenleben einer Instrumentenfabrik: Raster mit Maschinen und Foerderbaendern.
 import {
   HALL_W, HALL_H, HALL_BUILDINGS, CONVEYOR_SPEED, CONVEYOR_SPACING,
-  FINISHED_GOODS, WORLD_BUILDINGS, REFUND_RATE, DIRS,
+  FINISHED_GOODS, WORLD_BUILDINGS, REFUND_RATE, DIRS, beltGap,
 } from './defs.js';
 
 export class Hall {
@@ -59,6 +59,7 @@ export class Hall {
     const p = {
       id: this.nextId++, type, x, z, size: def.size, dir,
       items: [], inBuf: {}, outBuf: {}, progress: 0, working: false, status: 'bereit', rr: 0,
+      tier: def.tier, cool: 0,
     };
     for (const [cx, cz] of this.footprint(type, x, z)) this.occ[this.idx(cx, cz)] = p.id;
     this.parts.set(p.id, p);
@@ -150,14 +151,17 @@ export class Hall {
       const c = outs[(p.rr + n) % outs.length];
       const t = Object.keys(buf).find(k => buf[k] > 0);
       if (!t) break;
-      if (this.conveyorCanAccept(c)) { c.items.push({ t, p: 0 }); buf[t]--; }
+      if (this.conveyorCanAccept(c)) { this.put(c, t); buf[t]--; }
     }
     p.rr = (p.rr + 1) % outs.length;
   }
 
+  // Platz frei und Stufen-Takt abgewartet (Stufe 1: hoechstens 1 Teil alle 3 s)
   conveyorCanAccept(c) {
-    return !c.items.length || c.items[c.items.length - 1].p >= CONVEYOR_SPACING;
+    return c.cool <= 0 && (!c.items.length || c.items[c.items.length - 1].p >= CONVEYOR_SPACING);
   }
+
+  put(c, t) { c.items.push({ t, p: 0 }); c.cool = beltGap(c.tier); }
 
   accepts(p, t) {
     if (p.type === 'dock_out') {
@@ -176,6 +180,7 @@ export class Hall {
   }
 
   tickConveyor(c, dt) {
+    if (c.cool > 0) c.cool -= dt;
     const items = c.items;
     if (!items.length) { c.status = 'leer'; return; }
     const step = CONVEYOR_SPEED * dt;
@@ -192,7 +197,7 @@ export class Hall {
       if ((next.dir + 2) % 4 === c.dir) { c.status = 'Gegenläufig blockiert'; return; }
       if (this.conveyorCanAccept(next)) {
         items.shift();
-        next.items.push({ t: head.t, p: 0 });
+        this.put(next, head.t);
         c.status = 'läuft';
       } else c.status = 'Stau';
     } else if (this.accepts(next, head.t)) {
@@ -206,7 +211,7 @@ export class Hall {
     return {
       nextId: this.nextId,
       parts: [...this.parts.values()].map(p => ({
-        id: p.id, type: p.type, x: p.x, z: p.z, dir: p.dir, items: p.items,
+        id: p.id, type: p.type, x: p.x, z: p.z, dir: p.dir, tier: p.tier, items: p.items,
         inBuf: p.inBuf, outBuf: p.outBuf, progress: p.progress, working: p.working,
       })),
     };
@@ -216,7 +221,7 @@ export class Hall {
     const h = new Hall(sim, factory);
     h.nextId = d.nextId;
     for (const o of d.parts) {
-      const p = { ...o, size: HALL_BUILDINGS[o.type].size, status: 'bereit', rr: 0 };
+      const p = { ...o, size: HALL_BUILDINGS[o.type].size, tier: o.tier ?? HALL_BUILDINGS[o.type].tier, cool: 0, status: 'bereit', rr: 0 };
       h.parts.set(p.id, p);
       for (const [cx, cz] of h.footprint(p.type, p.x, p.z)) h.occ[h.idx(cx, cz)] = p.id;
     }

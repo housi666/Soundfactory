@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
+// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
 // Linien-Icons nach P8: Strichstärke 1.8, runde Enden, 24×24. Eigene Zeichnungen.
 const P = {
   // Werkzeuge
@@ -62,7 +62,7 @@ export function icon(name, cls = '') {
 
 // Symbol je Gebaeude/Werkzeug
 export const BUILD_ICON = {
-  road: 'road', forestry: 'forestry', garage: 'garage', factory: 'factory',
+  forestry: 'forestry', factory: 'factory',
   sawmill_ext: 'sawmill', market_ext: 'market',
   conveyor: 'conveyor', saw: 'saw', lathe: 'lathe', drill: 'drill', dock_in: 'dock_in', dock_out: 'dock_out',
 };

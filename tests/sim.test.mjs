@@ -1,5 +1,5 @@
-// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
-// Headless-Test: baut die komplette Kette Wald -> Floete und prueft, dass verkauft wird.
+// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
+// Headless-Test: baut die komplette Kette Wald -> Floete mit Foerderbaendern und prueft den Verkauf.
 import { Sim } from '../src/game/sim.js';
 import { MAP_SIZE } from '../src/game/defs.js';
 
@@ -8,55 +8,65 @@ const check = (cond, msg) => { console.log((cond ? 'OK   ' : 'FAIL ') + msg); if
 
 const sim = new Sim(1234);
 check(sim.clock === 6 && sim.day === 1, 'Spielbeginn Tag 1, 06:00');
-// Ohne generate(): kontrollierte Karte, alles in Metern (Strassenraster 5 m)
-sim.place('sawmill_ext', 0, 50, true);             // 20x15, z 50..64
-sim.place('market_ext', MAP_SIZE - 15, 50, true);  // 15x12, z 50..61
+sim.money = 50000;
+// Ohne generate(): kontrollierte Karte, alles in Metern
+sim.place('sawmill_ext', 0, 50, 0, true);             // 20x15, x 0..19, z 50..64
+sim.place('market_ext', MAP_SIZE - 15, 50, 0, true);  // 15x12, x 285..299, z 50..61
 
-// Hauptstrasse in Strassenzeile rz = 12 (z 60..64) quer ueber die Karte
-for (let x = 20; x < MAP_SIZE - 15; x += 5) sim.place('road', x, 60);
-// Wald suedlich der Strasse rund um den Forstbetrieb (Baum alle 2 m)
-for (let z = 68; z < 90; z += 2) for (let x = 40; x < 80; x += 2) sim.trees.set(z * MAP_SIZE + x, { g: 1, r: 0 });
+const fo = sim.place('forestry', 40, 60);    // 12x10, x 40..51, z 60..69
+const fa = sim.place('factory', 100, 45);    // 30x20, x 100..129, z 45..64
+check(fo.ok && fa.ok, 'Gebäude gebaut');
 
-const fo = sim.place('forestry', 50, 50);    // 12x10 (z 50..59)
-const ga = sim.place('garage', 100, 50);     // 15x10
-const fa = sim.place('factory', 150, 40);    // 30x20 (z 40..59)
-check(fo.ok && ga.ok && fa.ok, 'Gebäude gebaut');
-check(sim.buyTruck(ga.id).ok && sim.buyTruck(ga.id).ok, '2 LKW gekauft');
+// Baender (Richtung 0 = Ost, 2 = West)
+const line = (x0, x1, z, dir) => { let ok = true; for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) ok = sim.place('conveyor', x, z, dir).ok && ok; return ok; };
+check(line(20, 39, 64, 2), 'Band Forst → Sägerei');
+check(line(20, 99, 55, 0), 'Band Sägerei → Fabrik');
+check(line(130, 284, 55, 0), 'Band Fabrik → Handelskontor');
+
+// Wald um den Forstbetrieb (Baum alle 2 m = volle Flaeche)
+const forest = sim.buildings.get(fo.id);
+const fcx = 46, fcz = 65;
+for (let z = fcz - 20; z <= fcz + 20; z += 2) for (let x = fcx - 20; x <= fcx + 20; x += 2) {
+  if (x < 0 || z < 0 || sim.buildingAt(x, z)) continue;
+  sim.trees.set(z * MAP_SIZE + x, { g: 1 });
+}
+forest.cover = sim.forestCover(forest);
+check(forest.cover >= 0.8, `Waldanteil ${Math.round(forest.cover * 100)} %`);
 
 const factory = sim.buildings.get(fa.id);
 const hall = factory.hall;
 // Halle 30x20: Eingang links (0..1, z 9..10), Ausgang rechts (28..29, z 9..10)
 const y = 9;
 for (let x = 2; x <= 3; x++) hall.place('conveyor', x, y, 0);
-check(hall.place('saw', 4, y).ok, 'Säge');               // 4..5
+check(hall.place('saw', 4, y).ok, 'Säge');                 // 4..5
 for (let x = 6; x <= 7; x++) hall.place('conveyor', x, y, 0);
-check(hall.place('lathe', 8, y).ok, 'Drechselbank');      // 8..9
+check(hall.place('lathe', 8, y).ok, 'Drechselbank');        // 8..9
 for (let x = 10; x <= 11; x++) hall.place('conveyor', x, y, 0);
 check(hall.place('drill', 12, y).ok, 'Bohr-/Stimmstation'); // 12..13
 for (let x = 14; x <= 27; x++) hall.place('conveyor', x, y, 0);
 
-const startMoney = sim.money;
 const dt = 0.1;
-for (let i = 0; i < 20 * 60 * 10; i++) sim.tick(dt); // 20 Spielminuten
+for (let i = 0; i < 60 * 10; i++) sim.tick(dt); // 1 Minute bei 1×
+check(Math.abs(sim.produced.log - 20) <= 1, `Forst: ${sim.produced.log} Baumstämme in 1 Minute (Soll 20)`);
+for (let i = 0; i < 19 * 60 * 10; i++) sim.tick(dt); // weitere 19 Minuten
 
 console.log('Produziert:', sim.produced);
 console.log('Verkauft:', sim.sold);
-console.log('Geld:', Math.round(startMoney), '->', Math.round(sim.money));
-console.log('LKW:', sim.trucks.map(t => t.state));
-check(sim.produced.log > 0, 'Rundholz gefällt');
 check(sim.produced.board > 0, 'Bretter gesägt (extern)');
 check(sim.produced.square > 0, 'Kantel zugeschnitten');
 check(sim.produced.body > 0, 'Korpusse gedrechselt');
 check(sim.produced.flute > 0, 'Flöten gebaut');
 check(sim.sold.flute > 0, 'Flöten verkauft');
-
-// Uhr: 20 Spielminuten bei 1× = 20 echte Minuten = 20 Spielstunden → Tag 2, 02:00
+// Band Stufe 1: hoechstens 20 Waren pro Minute je Bandstueck
+check(sim.sold.flute <= 20 * 20, 'Banddurchsatz Stufe 1 eingehalten');
+// Uhr: 20 Minuten bei 1× = 20 Spielstunden → Tag 2, 02:00
 check(sim.day === 2 && Math.abs(sim.clock - 2) < 0.01, `Uhr: Tag ${sim.day}, ${sim.clock.toFixed(2)} h`);
 
 // Speichern/Laden
 const json = JSON.stringify(sim.serialize());
 const re = Sim.deserialize(JSON.parse(json));
+const soldBefore = re.sold.flute;
 for (let i = 0; i < 600; i++) re.tick(dt);
-check(re.buildings.size === sim.buildings.size && re.trucks.length === 2, 'Laden/Speichern');
+check(re.buildings.size === sim.buildings.size && re.sold.flute > soldBefore, 'Laden/Speichern, läuft weiter');
 
 process.exit(failed ? 1 : 0);

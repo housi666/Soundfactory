@@ -2,6 +2,15 @@ Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
 Soundfactory – Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.1.3.0 · Build 6 · 06.12.2026 23:17
+- Transport nur noch über Förderbänder: LKW, Strassen und Fuhrpark entfernt
+- Förderbänder in der Welt (1-m-Raster) verbinden Forstbetrieb, externe Sägerei, Fabrik und Handelskontor
+- Förderband Stufe 1: bis 20 Waren pro Minute je Band (Welt und Halle); weitere Stufen folgen
+- Forstbetrieb ohne Arbeiter: bis 20 Baumstämme pro Minute, volle Leistung ab rund 80 % Waldfläche im Umkreis (20 m); forstet selbst auf
+- «Baumstamm / Baumstämme» statt «Rundholz»
+- Roadmap Stufe 1 und Tipps angepasst
+- Alte Spielstände (mit LKW und Strassen) werden nicht mehr geladen
+
 v0.1.2.0 · Build 5 · 06.12.2026 23:03
 - Neues Logo im Konturen-Stil: Wortmarke «SOUND FACTORY» zweizeilig im Ladebildschirm und Info-Fenster
 - Neues App-Icon und Monogramm S◦F in der Kopfzeile

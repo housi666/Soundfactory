@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 5 · 2026-12-06
+// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
 // Info-Fenster (P19): Tipps, Changelog, Update (P29), Rechtstexte, Support. Kopf nach P15.
 import { VERSION } from './version.js';
 import { icon } from './icons.js';
@@ -22,7 +22,7 @@ const TIPS = `
 <h4>${icon('select')} Bedienung</h4>
 <table class="keys">
 <tr><td>Linksklick</td><td>bauen / auswählen</td></tr>
-<tr><td>Ziehen</td><td>${icon('road')} Strasse · ${icon('conveyor')} Band in L-Form</td></tr>
+<tr><td>Ziehen</td><td>${icon('conveyor')} Band in L-Form</td></tr>
 <tr><td>R</td><td>${icon('rotate')} Band drehen</td></tr>
 <tr><td>Rechts ziehen · WASD</td><td>Karte verschieben</td></tr>
 <tr><td>Mitte ziehen · Q / E</td><td>Kamera drehen</td></tr>
@@ -35,9 +35,9 @@ const TIPS = `
 </table>
 <h4>${icon('tree')} Spiel</h4>
 <ul>
-<li>${icon('forestry')} Der Forstbetrieb fällt nur ausgewachsene Bäume im Kreis und forstet wieder auf.</li>
-<li>${icon('road')} Jedes Gebäude braucht eine Strasse direkt daneben, sonst fährt kein ${icon('truck')}.</li>
-<li>${icon('truck')} LKW arbeiten selbständig: ${icon('log')} → ${icon('sawmill')}, ${icon('board')} → ${icon('factory')}, ${icon('flute')} → ${icon('market')}.</li>
+<li>${icon('forestry')} Der Forstbetrieb liefert bis 20 ${icon('log')} Baumstämme pro Minute, wenn rund 80 % der Fläche im Kreis bewaldet sind. Er forstet selbst auf.</li>
+<li>${icon('conveyor')} Alles läuft über Förderbänder: ${icon('log')} → ${icon('sawmill')}, ${icon('board')} → ${icon('factory')}, ${icon('flute')} → ${icon('market')}. Ein Band der Stufe 1 trägt bis 20 Waren pro Minute.</li>
+<li>${icon('conveyor')} Ein Band, das von einem Gebäude wegzeigt, ist sein Ausgang. Ein Band, das hineinzeigt, liefert an.</li>
 <li>${icon('hall')} In der Halle laufen die Teile über ${icon('conveyor')} von Maschine zu Maschine. Bänder, die von einer Maschine wegzeigen, sind ihr Ausgang.</li>
 <li>${icon('wait')} Die Maschinen sind verschieden schnell: mehrere ${icon('lathe')} und ${icon('drill')} hinter einer ${icon('saw')} lohnen sich.</li>
 <li>${icon('money')} Viele Verkäufe drücken den Preis, er erholt sich mit der Zeit.</li>
