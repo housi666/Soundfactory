@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
 // Schmale Brücke zwischen Spiel (Renderer) und Electron (Update, Einstellungen, Links).
 const { contextBridge, ipcRenderer } = require('electron');
 

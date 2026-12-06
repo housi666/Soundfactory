@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
 // Innenleben einer Instrumentenfabrik: Raster mit Maschinen und Foerderbaendern.
 import {
   HALL_W, HALL_H, HALL_BUILDINGS, CONVEYOR_SPEED, CONVEYOR_SPACING,

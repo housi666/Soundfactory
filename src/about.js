@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
 // Info-Fenster (P19): Tipps, Changelog, Update (P29), Rechtstexte, Support. Kopf nach P15.
 import { VERSION } from './version.js';
 import { icon } from './icons.js';

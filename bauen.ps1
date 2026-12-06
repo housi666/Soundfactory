@@ -1,4 +1,4 @@
-﻿# Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
+﻿# Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
 # Baut die Installationsdatei (Setup) nach dist\.
 # - Build-Nummer +1 (O5), Kopfzeilen und version.js aktualisieren (P9)
 # - Tests laufen vorher; bei Fehler wird nicht gebaut

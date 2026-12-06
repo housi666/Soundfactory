@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
 // Update-Funktion nach P29: Quelle ist das neueste GitHub-Release (housi666/Soundfactory).
 // Prüfen nur auf Knopfdruck oder bei eingeschalteter automatischer Prüfung (Standard: aus).
 // Nie automatisch herunterladen oder installieren. Download mit Fortschritt und Abbruch,

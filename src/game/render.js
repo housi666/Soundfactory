@@ -1,4 +1,4 @@
-// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 4 · 2026-12-06
 // 3D-Darstellung mit Kenney-Modellen (CC0, www.kenney.nl).
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
