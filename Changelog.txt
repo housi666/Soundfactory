@@ -2,6 +2,16 @@ Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
 Soundfactory – Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.1.2.0 · Build 3 · 06.12.2026 22:35
+- Massstab: 1 Kachel = 1 Meter. Strassen zweispurig, 5 m breit (Spur 2,5 m), LKW 2,5 m breit, Bäume rund 9 m hoch
+- Karte 300 × 300 m, Fabrikhalle 30 × 20 m, Gebäude mit echten Massen
+- Uhr mit 24 Stunden: 1 Spielstunde = 1 Minute bei 1×, Spielbeginn um 06:00
+- Tag-Nacht-Wechsel mit Sonnenstand, Dämmerung und Mondlicht
+- Tempo: Pause, 0,5×, 1×, 2×, 4×, 8× (Tasten + / −)
+- Unterhalt pro Spielstunde
+- Logo und App-Icon aus Housis Vorlage
+- Alte Spielstände (alter Massstab) werden nicht mehr geladen
+
 v0.1.1.0 · Build 2 · 06.12.2026 22:15
 - 3D-Grafik mit Kenney-Modellen (CC0): Bäume, Strassen mit automatischen Kurven und Kreuzungen, LKW mit sichtbarer Ladung, Gebäude, Hallenboden, Förderbänder mit Kurvenstücken, Maschinen
 - Symbole statt Text in Baumenü, Kopfzeile, Infofenster, Roadmap und 3D-Beschriftungen (Text als Tooltip)

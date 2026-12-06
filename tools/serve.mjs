@@ -1,11 +1,11 @@
-// Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
 // Kleiner Testserver, um das Spiel im Browser statt in Electron zu testen.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.otf': 'font/otf', '.glb': 'model/gltf-binary', '.txt': 'text/plain; charset=utf-8' };
 const port = +(process.argv[2] || 5178);
 
 http.createServer((req, res) => {

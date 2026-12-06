@@ -1,4 +1,4 @@
-/* Soundfactory v0.1.1.0 · Build 2 · 2026-12-06 */
+/* Soundfactory v0.1.2.0 · Build 3 · 2026-12-06 */
 :root {
   --bg: rgba(22, 25, 30, 0.88);
   --line: rgba(255, 255, 255, 0.09);
@@ -183,3 +183,16 @@ button sub { font-size: 10px; margin-left: -2px; }
 .changelog { white-space: pre-wrap; font-family: inherit; font-size: 12.5px; margin: 0; }
 .switch { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
 #about .body button { margin-right: 6px; }
+
+/* Logo aus Housis Vorlage (Icons/SoundFactory.svg), Farbe über background */
+.wordmark, .sfmark { display: inline-block; background: var(--accent); -webkit-mask: var(--m) no-repeat center / contain; mask: var(--m) no-repeat center / contain; }
+.wordmark { --m: url(assets/logo-wordmark.svg); aspect-ratio: 969.74 / 61.44; height: 13px; }
+.sfmark { --m: url(assets/logo-sf.svg); aspect-ratio: 1; height: 22px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; }
+#loading { justify-items: center; }
+#loading .sfmark { height: 96px; }
+#loading .wordmark { height: 26px; }
+#about header .wordmark { height: 16px; }
+#clock { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; min-width: 62px; }
+#clock .ic.night { color: #9fb4ff; }
+#clock .ic.sun { color: var(--accent); }

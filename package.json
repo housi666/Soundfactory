@@ -1,7 +1,7 @@
 {
   "name": "soundfactory",
   "productName": "Soundfactory",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Soundfactory - Wirtschaftssimulation mit Produktionsketten für Musikinstrumente",
   "author": "Housi",
   "main": "main.js",
@@ -17,7 +17,7 @@
   "build": {
     "appId": "ch.housi.soundfactory",
     "productName": "Soundfactory",
-    "buildVersion": "0.1.1.0",
+    "buildVersion": "0.1.2.0",
     "directories": {
       "output": "dist"
     },
@@ -40,7 +40,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Soundfactory",
-      "artifactName": "Soundfactory-Setup-v0.1.1.0-Build2.exe"
+      "artifactName": "Soundfactory-Setup-v0.1.2.0-Build3.exe"
     }
   },
   "devDependencies": {

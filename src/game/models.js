@@ -1,4 +1,4 @@
-// Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
 // Kenney-Modelle (CC0, www.kenney.nl) laden, normieren und instanziert zeichnen.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -72,7 +72,10 @@ export function fitted(key, footprint = 1, opts = {}) {
   const box = new THREE.Box3().setFromObject(inner);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
-  const s = opts.scale ?? (opts.height ? opts.height / size.y : (footprint * (opts.fill ?? 0.92)) / Math.max(size.x, size.z));
+  // opts.fit = [w, d]: in ein Rechteck einpassen (gleichmaessig skaliert)
+  const s = opts.scale ?? (opts.height ? opts.height / size.y
+    : opts.fit ? Math.min(opts.fit[0] / size.x, opts.fit[1] / size.z) * (opts.fill ?? 0.92)
+    : (footprint * (opts.fill ?? 0.92)) / Math.max(size.x, size.z));
   inner.scale.setScalar(s);
   inner.position.set(-center.x * s, -box.min.y * s, -center.z * s);
   wrap.userData.h = size.y * s;

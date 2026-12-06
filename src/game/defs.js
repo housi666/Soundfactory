@@ -1,11 +1,18 @@
-// Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
 // Spieldaten: Waren, Gebaeude, Balancing. Reine Daten, keine Logik.
+// Massstab: 1 Kachel = 1 Meter. Strassen liegen auf einem 5-m-Raster (2 Spuren à 2,5 m).
 
-export const MAP_SIZE = 48;          // Weltkarte (Felder)
-export const HALL_W = 20;            // Fabrikhalle innen
-export const HALL_H = 14;
+export const MAP_SIZE = 300;         // Weltkarte in Metern (300 × 300 m)
+export const ROAD = 5;               // Strassenraster in Metern
+export const ROAD_N = MAP_SIZE / ROAD;
+export const LANE = 2.5;             // Spurbreite in Metern
 export const START_MONEY = 20000;
-export const DAY_SECONDS = 60;       // ein Spieltag = 60 Sekunden Spielzeit
+
+// Zeit: 60 echte Sekunden = 1 Spielstunde bei 1×
+export const HOUR = 60;
+export const DAY = 24 * HOUR;
+export const START_HOUR = 6;         // Spielbeginn um 06:00
+export const SPEEDS = [0, 0.5, 1, 2, 4, 8];
 
 // Waren der Stufe 1
 export const ITEMS = {
@@ -23,43 +30,44 @@ export const ROUTING = {
   flute: ['market_ext'],
 };
 
-// ---------- Weltgebaeude ----------
+// ---------- Weltgebaeude (w × d in Metern, upkeep pro Spielstunde) ----------
 export const WORLD_BUILDINGS = {
   road: {
-    name: 'Strasse', size: 1, cost: 15, upkeep: 0,
-    desc: 'LKW fahren nur auf Strassen. Ziehen zum Bauen.',
+    name: 'Strasse', w: ROAD, d: ROAD, cost: 60, upkeep: 0,
+    desc: 'Zweispurig, 5 m breit. LKW fahren nur auf Strassen. Ziehen zum Bauen.',
   },
   forestry: {
-    name: 'Forstbetrieb', size: 3, cost: 1500, upkeep: 40,
-    radius: 7, workers: 2, chopTime: 6, plantTime: 4, store: 40,
+    name: 'Forstbetrieb', w: 12, d: 10, cost: 1500, upkeep: 40,
+    radius: 30, workers: 2, chopTime: 6, plantTime: 3, store: 40,
     desc: 'Fällt ausgewachsene Bäume im Umkreis, forstet wieder auf und lagert Rundholz für den LKW.',
   },
   garage: {
-    name: 'Fuhrpark', size: 2, cost: 800, upkeep: 20,
+    name: 'Fuhrpark', w: 15, d: 10, cost: 800, upkeep: 20,
     desc: 'Hier kaufst du LKW. Sie übernehmen automatisch alle Transporte.',
   },
   factory: {
-    name: 'Instrumentenfabrik', size: 4, cost: 4000, upkeep: 60, inStore: 40, outStore: 40,
-    desc: 'Fabrikhalle. Bretter kommen per LKW an, drinnen stellst du Maschinen auf.',
+    name: 'Instrumentenfabrik', w: 30, d: 20, cost: 4000, upkeep: 60, inStore: 40, outStore: 40,
+    desc: 'Fabrikhalle 30 × 20 m. Bretter kommen per LKW an, drinnen stellst du Maschinen auf.',
   },
   sawmill_ext: {
-    name: 'Externe Sägerei', size: 3, cost: 0, upkeep: 0, external: true,
+    name: 'Externe Sägerei', w: 20, d: 15, cost: 0, upkeep: 0, external: true,
     recipe: { in: { log: 1 }, out: { board: 2 }, time: 3 }, inStore: 60, outStore: 60, fee: 2,
     desc: 'Lohnschnitt: 1 Rundholz → 2 Bretter. Gebühr 2 pro Brett.',
   },
   market_ext: {
-    name: 'Handelskontor', size: 3, cost: 0, upkeep: 0, external: true,
+    name: 'Handelskontor', w: 15, d: 12, cost: 0, upkeep: 0, external: true,
     desc: 'Kauft fertige Instrumente. Viele Verkäufe drücken den Preis.',
   },
 };
 export const WORLD_MENU = ['road', 'forestry', 'garage', 'factory'];
 
+// LKW: 2,5 m breit; Tempo in Metern pro echter Sekunde bei 1×
 export const TRUCK = {
-  cost: 2000, upkeep: 30, capacity: 12, speed: 2.5, loadTime: 2,
+  cost: 2000, upkeep: 30, capacity: 12, speed: 8, loadTime: 2,
   minLoad: 6, // faehrt erst los, wenn so viel bereitliegt (oder Lager voll)
 };
 
-// ---------- Hallen-Einrichtung ----------
+// ---------- Hallen-Einrichtung (size in Metern) ----------
 export const HALL_BUILDINGS = {
   conveyor: {
     name: 'Förderband', size: 1, cost: 10, upkeep: 0,
@@ -91,12 +99,16 @@ export const HALL_BUILDINGS = {
 };
 export const HALL_MENU = ['conveyor', 'saw', 'lathe', 'drill'];
 export const FINISHED_GOODS = ['flute'];
+// Halle innen = Grundfläche der Fabrik
+export const HALL_W = WORLD_BUILDINGS.factory.w;
+export const HALL_H = WORLD_BUILDINGS.factory.d;
 
 // Baeume
-export const TREE_GROW_TIME = 45;
-export const START_FOREST_CLUSTERS = 8;
+export const TREE_GROW_TIME = 4 * HOUR;  // 4 Spielstunden bis schlagreif
+export const START_FOREST_CLUSTERS = 9;
+export const TREE_DENSITY = 0.09;        // Anteil der Quadratmeter mit Baum im Wald
 
-// Foerderband
+// Foerderband (Meter pro Sekunde, Mindestabstand in Metern)
 export const CONVEYOR_SPEED = 1.6;
 export const CONVEYOR_SPACING = 0.34;
 

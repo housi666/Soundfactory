@@ -1,11 +1,11 @@
-// Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
 // Info-Fenster (P19): Tipps, Changelog, Update (P29), Rechtstexte, Support. Kopf nach P15.
 import { VERSION } from './version.js';
 import { icon } from './icons.js';
 
 const $ = s => document.querySelector(s);
 const app = window.sfApp || null; // nur in der Desktop-App vorhanden
-const credit = `<span class="logo">${VERSION.product}</span> <span>v${VERSION.version} · Build ${VERSION.build}</span> <span>Made by Housi</span> <span>Coded with Claude</span>`;
+const credit = `<i class="wordmark" role="img" aria-label="${VERSION.product}"></i> <span>v${VERSION.version} · Build ${VERSION.build}</span> <span>Made by Housi</span> <span>Coded with Claude</span>`;
 
 const TABS = [
   ['tips', 'info', 'Tipps'],
@@ -29,6 +29,7 @@ const TIPS = `
 <tr><td>1–9 · X · Esc</td><td>Bauen · ${icon('demolish')} · ${icon('select')}</td></tr>
 <tr><td>Tab</td><td>${icon('world')} ⇄ ${icon('hall')}</td></tr>
 <tr><td>Leertaste</td><td>${icon('pause')} Pause</td></tr>
+<tr><td>+ / −</td><td>${icon('fast')} Tempo 0,5× bis 8× (1× = 1 Spielstunde pro Minute)</td></tr>
 <tr><td>F11</td><td>Vollbild</td></tr>
 </table>
 <h4>${icon('tree')} Spiel</h4>

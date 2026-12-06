@@ -1,4 +1,4 @@
-<!-- Soundfactory v0.1.1.0 · Build 2 · 2026-12-06 -->
+<!-- Soundfactory v0.1.2.0 · Build 3 · 2026-12-06 -->
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -16,22 +16,18 @@
   </script>
 </head>
 <body>
-  <div id="loading"><div class="logo">Soundfactory</div><span><b></b></span></div>
+  <div id="loading"><i class="sfmark" role="img" aria-label="SF"></i><i class="wordmark" role="img" aria-label="Soundfactory"></i><span><b></b></span></div>
   <div id="view"></div>
 
   <header id="top">
-    <div class="brand logo">Soundfactory</div>
+    <div class="brand" title="Soundfactory"><i class="sfmark"></i><i class="wordmark" role="img" aria-label="Soundfactory"></i></div>
     <div id="tabs"></div>
     <div class="stats">
       <span id="money" title="Kontostand"></span>
       <span id="balance" title="Gewinn/Verlust gestern"></span>
-      <span class="daybox" title="Spieltag"><span id="day"></span><span class="dayline"><i id="dayprog"></i></span></span>
+      <span class="daybox" title="Spieltag und Uhrzeit (1 Spielstunde = 1 Minute bei 1×)"><span id="day"></span><span id="clock"></span><span class="dayline"><i id="dayprog"></i></span></span>
     </div>
     <div id="speed">
-      <button data-s="0" title="Pause (Leertaste)"></button>
-      <button data-s="1" title="Normale Geschwindigkeit"></button>
-      <button data-s="2" title="Doppelte Geschwindigkeit"></button>
-      <button data-s="4" title="Vierfache Geschwindigkeit"></button>
     </div>
     <div class="menu">
       <button id="sound" title="Ton an/aus"></button>

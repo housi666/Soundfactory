@@ -1,4 +1,4 @@
-// Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
 // Erzeugt aus Icons\SoundFactory.svg (Housis Vorlage) die Logo-Dateien:
 //   src/assets/logo-wordmark.svg  Schriftzug SOUNDFACTORY (Farbe über CSS currentColor)
 //   src/assets/logo-sf.svg        Monogramm SF

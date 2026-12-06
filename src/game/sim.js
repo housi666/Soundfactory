@@ -1,10 +1,11 @@
-// Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
 // Weltsimulation: Wald, Forstbetrieb, Strassen, LKW, externe Partner, Fabriken.
 // Kennt weder DOM noch Three.js, damit sie headless testbar ist.
+// Massstab: 1 Feld = 1 m. Strassen liegen auf einem eigenen 5-m-Raster (Strassenzellen).
 import {
-  MAP_SIZE, START_MONEY, DAY_SECONDS, ITEMS, WORLD_BUILDINGS, TREE_GROW_TIME,
-  START_FOREST_CLUSTERS, PRICE_DROP_PER_SALE, PRICE_MIN_FACTOR, PRICE_RECOVERY_PER_SEC,
-  REFUND_RATE, STAGE1_GOAL, ROUTING, TRUCK, HALL_BUILDINGS,
+  MAP_SIZE, ROAD, ROAD_N, START_MONEY, HOUR, DAY, START_HOUR, ITEMS, WORLD_BUILDINGS,
+  TREE_GROW_TIME, START_FOREST_CLUSTERS, TREE_DENSITY, PRICE_DROP_PER_SALE, PRICE_MIN_FACTOR,
+  PRICE_RECOVERY_PER_SEC, REFUND_RATE, STAGE1_GOAL, ROUTING, TRUCK, HALL_BUILDINGS,
 } from './defs.js';
 import { Hall } from './hall.js';
 
@@ -19,21 +20,28 @@ export function mulberry32(seed) {
   };
 }
 
-const N = MAP_SIZE;
+const N = MAP_SIZE, RN = ROAD_N;
 const idx = (x, z) => z * N + x;
 const inBounds = (x, z) => x >= 0 && z >= 0 && x < N && z < N;
+const ridx = (rx, rz) => rz * RN + rx;
+const rInBounds = (rx, rz) => rx >= 0 && rz >= 0 && rx < RN && rz < RN;
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+const ROAD_OCC = -2; // occ-Wert fuer Meterfelder unter einer Strasse
+
+// Mittelpunkt einer Strassenzelle in Metern
+export const roadCenter = ri => [(ri % RN) * ROAD + ROAD / 2, Math.floor(ri / RN) * ROAD + ROAD / 2];
 
 export class Sim {
   constructor(seed = Date.now() % 100000) {
     this.seed = seed;
     this.rng = mulberry32(seed);
     this.money = START_MONEY;
-    this.time = 0;
-    this.occ = new Int32Array(N * N).fill(-1); // Gebaeude-ID pro Feld
-    this.roads = new Uint8Array(N * N);
-    this.trees = new Map();                    // Feldindex -> { g: Wachstum 0..1, r: reserviert }
+    this.time = START_HOUR * HOUR;             // Spielzeit in Sekunden seit Tag 1, 00:00
+    this.occ = new Int32Array(N * N).fill(-1); // Gebaeude-ID pro Meterfeld, -2 = Strasse
+    this.roads = new Uint8Array(RN * RN);      // pro Strassenzelle
+    this.roadVer = 0;
+    this.trees = new Map();                    // Meterfeld -> { g: Wachstum 0..1, r: reserviert }
     this.buildings = new Map();
     this.trucks = [];
     this.nextId = 1;
@@ -51,27 +59,32 @@ export class Sim {
 
   spend(amount) { this.money -= amount; this.today.expenses += amount; }
   earn(amount) { this.money += amount; this.today.income += amount; }
-  get day() { return Math.floor(this.time / DAY_SECONDS) + 1; }
+  get day() { return Math.floor(this.time / DAY) + 1; }
+  // Uhrzeit in Stunden (0..24, mit Bruchteil)
+  get clock() { return (this.time % DAY) / HOUR; }
 
   // ---------- Kartenerzeugung ----------
   generate() {
     const r = this.rng;
     // Externe Partner an den Kartenraendern mit Strassenanschluss
-    const sawZ = 8 + Math.floor(r() * 8);
-    this.place('sawmill_ext', 0, sawZ, true);
-    for (let x = 3; x < 8; x++) this.roads[idx(x, sawZ + 1)] = 1;
-    const mktZ = N - 14 + Math.floor(r() * 6);
-    this.place('market_ext', N - 3, mktZ, true);
-    for (let x = N - 8; x < N - 3; x++) this.roads[idx(x, mktZ + 1)] = 1;
+    const saw = WORLD_BUILDINGS.sawmill_ext, mkt = WORLD_BUILDINGS.market_ext;
+    const sawRz = 3 + Math.floor(r() * 6);
+    this.place('sawmill_ext', 0, sawRz * ROAD, true);
+    for (let rx = saw.w / ROAD; rx < saw.w / ROAD + 4; rx++) this.setRoad(rx, sawRz + 1);
+    const mktRz = RN - 10 + Math.floor(r() * 5);
+    this.place('market_ext', N - mkt.w, mktRz * ROAD, true);
+    for (let rx = (N - mkt.w) / ROAD - 4; rx < (N - mkt.w) / ROAD; rx++) this.setRoad(rx, mktRz + 1);
 
     for (let c = 0; c < START_FOREST_CLUSTERS; c++) {
-      const cx = 6 + Math.floor(r() * (N - 12)), cz = 4 + Math.floor(r() * (N - 8));
-      const rad = 3 + r() * 4;
+      const cx = 30 + r() * (N - 60), cz = 20 + r() * (N - 40);
+      const rad = 14 + r() * 16;
       for (let z = Math.floor(cz - rad); z <= cz + rad; z++) {
         for (let x = Math.floor(cx - rad); x <= cx + rad; x++) {
-          if (!inBounds(x, z) || this.occ[idx(x, z)] !== -1 || this.roads[idx(x, z)]) continue;
+          if (!inBounds(x, z) || this.occ[idx(x, z)] !== -1) continue;
           const d = Math.hypot(x - cx, z - cz);
-          if (d <= rad && r() < 0.7 - d / rad * 0.3) this.trees.set(idx(x, z), { g: 1, r: 0 });
+          if (d <= rad && r() < TREE_DENSITY * (1.4 - d / rad * 0.8) && this.treeSpace(x, z)) {
+            this.trees.set(idx(x, z), { g: 1, r: 0 });
+          }
         }
       }
     }
@@ -79,10 +92,36 @@ export class Sim {
     return this;
   }
 
+  // Baum braucht 1 m Abstand zum naechsten Baum
+  treeSpace(x, z) {
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (inBounds(x + dx, z + dz) && this.trees.has(idx(x + dx, z + dz))) return false;
+    }
+    return true;
+  }
+
+  // ---------- Strassen ----------
+  isRoadCell(rx, rz) { return rInBounds(rx, rz) && this.roads[ridx(rx, rz)] === 1; }
+  roadAt(x, z) { return this.isRoadCell(Math.floor(x / ROAD), Math.floor(z / ROAD)); }
+
+  setRoad(rx, rz) {
+    this.roads[ridx(rx, rz)] = 1;
+    for (let z = rz * ROAD; z < rz * ROAD + ROAD; z++) for (let x = rx * ROAD; x < rx * ROAD + ROAD; x++) {
+      const i = idx(x, z);
+      if (this.trees.has(i)) { this.releaseTree(i); this.trees.delete(i); }
+      this.occ[i] = ROAD_OCC;
+    }
+    this.roadVer++;
+    this.dirty = true;
+  }
+
   // ---------- Bauen ----------
+  // Strassen: x/z in Metern, werden auf das 5-m-Raster gelegt
   footprint(type, x, z) {
-    const s = WORLD_BUILDINGS[type].size, cells = [];
-    for (let dz = 0; dz < s; dz++) for (let dx = 0; dx < s; dx++) cells.push([x + dx, z + dz]);
+    const def = WORLD_BUILDINGS[type];
+    if (type === 'road') { x = Math.floor(x / ROAD) * ROAD; z = Math.floor(z / ROAD) * ROAD; }
+    const cells = [];
+    for (let dz = 0; dz < def.d; dz++) for (let dx = 0; dx < def.w; dx++) cells.push([x + dx, z + dz]);
     return cells;
   }
 
@@ -91,8 +130,7 @@ export class Sim {
     if (!def) return { ok: false, reason: 'Unbekannt' };
     for (const [cx, cz] of this.footprint(type, x, z)) {
       if (!inBounds(cx, cz)) return { ok: false, reason: 'Ausserhalb der Karte' };
-      const i = idx(cx, cz);
-      if (this.occ[i] !== -1 || this.roads[i]) return { ok: false, reason: 'Belegt' };
+      if (this.occ[idx(cx, cz)] !== -1) return { ok: false, reason: 'Belegt' };
     }
     if (this.money < def.cost) return { ok: false, reason: 'Zu wenig Geld' };
     return { ok: true };
@@ -106,15 +144,11 @@ export class Sim {
       this.spend(def.cost);
     }
     if (type === 'road') {
-      const i = idx(x, z);
-      const t = this.trees.get(i);
-      if (t) { this.releaseTree(i); this.trees.delete(i); }
-      this.roads[i] = 1;
-      this.dirty = true;
+      this.setRoad(Math.floor(x / ROAD), Math.floor(z / ROAD));
       return { ok: true };
     }
     const b = {
-      id: this.nextId++, type, x, z, size: def.size,
+      id: this.nextId++, type, x, z, w: def.w, d: def.d,
       inBuf: {}, outBuf: {}, reserved: {}, incoming: {},
       progress: 0, working: false, timer: 0, status: 'bereit',
       workers: type === 'forestry' ? Array.from({ length: def.workers }, () => ({ target: -1, progress: 0 })) : null,
@@ -126,6 +160,7 @@ export class Sim {
     }
     if (type === 'factory') b.hall = new Hall(this, b).init();
     this.buildings.set(b.id, b);
+    this.roadVer++;
     this.dirty = true;
     return { ok: true, id: b.id };
   }
@@ -140,16 +175,17 @@ export class Sim {
   buildingAt(x, z) {
     if (!inBounds(x, z)) return null;
     const id = this.occ[idx(x, z)];
-    return id === -1 ? null : this.buildings.get(id);
+    return id < 0 ? null : this.buildings.get(id);
   }
 
-  isRoad(x, z) { return inBounds(x, z) && this.roads[idx(x, z)] === 1; }
-
   remove(x, z) {
-    if (this.isRoad(x, z)) {
-      this.roads[idx(x, z)] = 0;
+    if (this.roadAt(x, z)) {
+      const rx = Math.floor(x / ROAD), rz = Math.floor(z / ROAD);
+      this.roads[ridx(rx, rz)] = 0;
+      for (let mz = rz * ROAD; mz < rz * ROAD + ROAD; mz++) for (let mx = rx * ROAD; mx < rx * ROAD + ROAD; mx++) this.occ[idx(mx, mz)] = -1;
       this.money += Math.floor(WORLD_BUILDINGS.road.cost * REFUND_RATE);
       for (const t of this.trucks) t.path = null; // Routen neu berechnen
+      this.roadVer++;
       this.dirty = true;
       return { ok: true };
     }
@@ -170,37 +206,43 @@ export class Sim {
     for (const [cx, cz] of this.footprint(b.type, b.x, b.z)) this.occ[idx(cx, cz)] = -1;
     this.buildings.delete(b.id);
     for (const t of this.trucks) if (t.job && (t.job.src === b.id || t.job.dst === b.id)) this.cancelJob(t);
+    this.roadVer++;
     this.dirty = true;
     return { ok: true, refund };
   }
 
-  // ---------- Strassen & Wegfindung ----------
-  // Strassenfelder direkt neben einem Gebaeude (Laderampen)
+  // ---------- Wegfindung ----------
+  // Strassenzellen, die direkt an die Grundflaeche grenzen (Laderampen)
   docks(b) {
-    const res = [], s = b.size;
-    for (let k = 0; k < s; k++) {
-      for (const [x, z] of [[b.x + k, b.z - 1], [b.x + k, b.z + s], [b.x - 1, b.z + k], [b.x + s, b.z + k]]) {
-        if (this.isRoad(x, z)) res.push(idx(x, z));
-      }
-    }
-    return res;
+    if (b._dv === this.roadVer) return b._docks;
+    const set = new Set();
+    const add = (x, z) => {
+      if (!inBounds(x, z)) return;
+      const rx = Math.floor(x / ROAD), rz = Math.floor(z / ROAD);
+      if (this.isRoadCell(rx, rz)) set.add(ridx(rx, rz));
+    };
+    for (let k = 0; k < b.w; k++) { add(b.x + k, b.z - 1); add(b.x + k, b.z + b.d); }
+    for (let k = 0; k < b.d; k++) { add(b.x - 1, b.z + k); add(b.x + b.w, b.z + k); }
+    b._docks = [...set];
+    b._dv = this.roadVer;
+    return b._docks;
   }
 
-  // Breitensuche auf Strassen von Feld start zu einem der Zielfelder
+  // Breitensuche auf dem Strassenraster von Zelle start zu einer der Zielzellen
   findPath(start, targets) {
     if (!targets.length || !this.roads[start]) return null;
     const goal = new Set(targets);
     if (goal.has(start)) return [start];
-    const prev = new Int32Array(N * N).fill(-2);
+    const prev = new Int32Array(RN * RN).fill(-2);
     prev[start] = -1;
     const q = [start];
     for (let h = 0; h < q.length; h++) {
       const cur = q[h];
-      const cx = cur % N, cz = Math.floor(cur / N);
+      const cx = cur % RN, cz = Math.floor(cur / RN);
       for (const [dx, dz] of N4) {
         const nx = cx + dx, nz = cz + dz;
-        if (!inBounds(nx, nz)) continue;
-        const ni = idx(nx, nz);
+        if (!rInBounds(nx, nz)) continue;
+        const ni = ridx(nx, nz);
         if (!this.roads[ni] || prev[ni] !== -2) continue;
         prev[ni] = cur;
         if (goal.has(ni)) {
@@ -214,12 +256,17 @@ export class Sim {
     return null;
   }
 
-  isConnected(b) {
-    const d = this.docks(b);
-    return d.length > 0;
-  }
+  isConnected(b) { return this.docks(b).length > 0; }
 
   // ---------- LKW ----------
+  newTruck(id, garage, cell) {
+    const [x, z] = roadCenter(cell);
+    return {
+      id, garage, tile: cell, x, z,
+      heading: 0, state: 'idle', path: null, pi: 0, job: null, cargo: null, timer: 0,
+    };
+  }
+
   buyTruck(garageId) {
     const g = this.buildings.get(garageId);
     if (!g || g.type !== 'garage') return { ok: false, reason: 'Kein Fuhrpark' };
@@ -227,11 +274,7 @@ export class Sim {
     if (!docks.length) return { ok: false, reason: 'Fuhrpark hat keinen Strassenanschluss' };
     if (this.money < TRUCK.cost) return { ok: false, reason: 'Zu wenig Geld' };
     this.spend(TRUCK.cost);
-    const d = docks[0];
-    this.trucks.push({
-      id: this.nextTruckId++, garage: g.id, tile: d, x: d % N + 0.5, z: Math.floor(d / N) + 0.5,
-      heading: 0, state: 'idle', path: null, pi: 0, job: null, cargo: null, timer: 0,
-    });
+    this.trucks.push(this.newTruck(this.nextTruckId++, g.id, docks[0]));
     return { ok: true };
   }
 
@@ -254,7 +297,7 @@ export class Sim {
     return which === 'in' ? (def.inStore ?? Infinity) : (def.outStore ?? Infinity);
   }
 
-  freeSpace(b, item) {
+  freeSpace(b) {
     if (b.type === 'market_ext') return Infinity;
     return this.storeCap(b, 'in') - sum(b.inBuf) - sum(b.incoming);
   }
@@ -275,7 +318,7 @@ export class Sim {
           if (!p1) continue;
           for (const dst of this.buildings.values()) {
             if (!(ROUTING[item] || []).includes(dst.type)) continue;
-            const space = this.freeSpace(dst, item);
+            const space = this.freeSpace(dst);
             if (space <= 0) continue;
             const p2 = this.findPath(p1[p1.length - 1], this.docks(dst));
             if (!p2) continue;
@@ -342,21 +385,17 @@ export class Sim {
       if (!targets) return;
       t.path = this.findPath(t.tile, targets);
       t.pi = 0;
-      if (!t.path) {
-        // Strasse unterbrochen: Feld unter dem LKW weg? Dann ins Nirgendwo – warten.
-        t.status = 'keine Route';
-        return;
-      }
+      if (!t.path) { t.status = 'keine Route'; return; }
     }
     t.status = null;
 
-    // Entlang des Pfads fahren
+    // Entlang des Pfads fahren (Strassenzellen-Mitten)
     let move = TRUCK.speed * dt;
     while (move > 0 && t.path) {
       if (t.pi >= t.path.length - 1) { this.arrive(t); break; }
       const nxt = t.path[t.pi + 1];
       if (!this.roads[nxt]) { t.path = null; break; }
-      const tx = nxt % N + 0.5, tz = Math.floor(nxt / N) + 0.5;
+      const [tx, tz] = roadCenter(nxt);
       const dx = tx - t.x, dz = tz - t.z, d = Math.hypot(dx, dz);
       if (d > 1e-6) t.heading = Math.atan2(dx, dz);
       if (d <= move) {
@@ -418,7 +457,7 @@ export class Sim {
         b.status = this.docks(b).length ? `${this.trucks.filter(t => t.garage === b.id).length} LKW` : 'kein Strassenanschluss';
       }
     }
-    this.spend(upkeep / DAY_SECONDS * dt);
+    this.spend(upkeep / HOUR * dt); // Unterhalt pro Spielstunde
 
     this.dispatchTimer += dt;
     if (this.dispatchTimer >= 0.5) { this.dispatchTimer = 0; this.dispatch(); }
@@ -427,7 +466,7 @@ export class Sim {
 
   tickForestry(b, dt) {
     const def = WORLD_BUILDINGS.forestry;
-    const cx = b.x + b.size / 2, cz = b.z + b.size / 2;
+    const cx = b.x + b.w / 2, cz = b.z + b.d / 2;
     // Aufforsten
     b.timer += dt;
     if (b.timer >= def.plantTime) {
@@ -437,7 +476,7 @@ export class Sim {
         const z = Math.floor(cz + (this.rng() * 2 - 1) * def.radius);
         if (!inBounds(x, z) || Math.hypot(x + 0.5 - cx, z + 0.5 - cz) > def.radius) continue;
         const i = idx(x, z);
-        if (this.occ[i] !== -1 || this.roads[i] || this.trees.has(i)) continue;
+        if (this.occ[i] !== -1 || !this.treeSpace(x, z)) continue;
         this.trees.set(i, { g: 0, r: 0 });
         this.dirty = true;
         break;
@@ -511,7 +550,7 @@ export class Sim {
   // ---------- Speichern / Laden ----------
   serialize() {
     return {
-      v: 2, seed: this.seed, money: this.money, time: this.time,
+      v: 3, seed: this.seed, money: this.money, time: this.time,
       nextId: this.nextId, nextTruckId: this.nextTruckId,
       prices: this.prices, sold: this.sold, produced: this.produced,
       today: this.today, yesterday: this.yesterday, goalReached: this.goalReached,
@@ -528,7 +567,7 @@ export class Sim {
   }
 
   static deserialize(d) {
-    if (d.v !== 2) throw new Error('Alter Spielstand');
+    if (d.v !== 3) throw new Error('Alter Spielstand');
     const s = new Sim(d.seed);
     s.rng = mulberry32(d.seed + Math.floor(d.time));
     Object.assign(s, {
@@ -536,12 +575,12 @@ export class Sim {
       prices: d.prices, sold: d.sold, produced: d.produced,
       today: d.today, yesterday: d.yesterday, goalReached: d.goalReached,
     });
-    for (const i of d.roads) s.roads[i] = 1;
+    for (const i of d.roads) s.setRoad(i % RN, Math.floor(i / RN));
     for (const [i, g] of d.trees) s.trees.set(i, { g, r: 0 });
     for (const o of d.buildings) {
       const def = WORLD_BUILDINGS[o.type];
       const b = {
-        id: o.id, type: o.type, x: o.x, z: o.z, size: def.size,
+        id: o.id, type: o.type, x: o.x, z: o.z, w: def.w, d: def.d,
         inBuf: o.inBuf, outBuf: o.outBuf, reserved: {}, incoming: {},
         progress: o.progress, working: o.working, timer: o.timer, status: 'bereit',
         workers: o.type === 'forestry' ? Array.from({ length: def.workers }, () => ({ target: -1, progress: 0 })) : null,
@@ -550,14 +589,11 @@ export class Sim {
       s.buildings.set(b.id, b);
       for (const [cx, cz] of s.footprint(b.type, b.x, b.z)) s.occ[idx(cx, cz)] = b.id;
     }
+    s.roadVer++;
     for (const o of d.trucks) {
       const g = s.buildings.get(o.garage);
       const docks = g ? s.docks(g) : [];
-      const tile = docks.length ? docks[0] : 0;
-      s.trucks.push({
-        id: o.id, garage: o.garage, tile, x: tile % N + 0.5, z: Math.floor(tile / N) + 0.5,
-        heading: 0, state: 'idle', path: null, pi: 0, job: null, cargo: null, timer: 0,
-      });
+      s.trucks.push(s.newTruck(o.id, o.garage, docks.length ? docks[0] : 0));
     }
     s.dirty = true;
     return s;

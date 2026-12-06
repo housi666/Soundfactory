@@ -11,11 +11,12 @@ Pre-Alpha
 [x] Symbole statt Text
 [x] Installer und Update über GitHub (P29)
 [x] Info-Fenster: Tipps, Changelog, Update, Rechtstexte, Support (P19)
-[ ] GitHub-Repo housi666/Soundfactory und erstes Release
+[x] GitHub-Repo housi666/Soundfactory und erstes Release
 [ ] Balancing Stufe 1 (Geld, Taktzeiten, Preise)
-[ ] Eigenes App-Icon
+[x] Eigenes App-Icon
 
 Alpha
+[ ] Forschung: Maschinen, Instrumente und Verbesserungen freischalten
 [ ] Stufe 2: weiteres Instrument (z. B. Gitarre: Korpus, Hals, Elektronik)
 [ ] Mehrere Fabriken und Hallen-Ausbau
 [ ] Statistik-Fenster (Einnahmen, Ausgaben, Produktion)
@@ -36,6 +37,7 @@ DEINE EINTRÄGE
 Wichtig
 - Wald → Transport (LKW) → Forstbetrieb → Transport → Verarbeitung mit mehreren Maschinen, wie Production Line / Automation Empire
 - 3 Stufen von Brett zu Flöte; Bretter werden extern produziert
+- Forschung (06.12.2026)
 
 Mittel
 
@@ -49,7 +51,7 @@ OFFEN
 F1 Schrift Inter (E12) ist nicht auf dem Rechner installiert; zurzeit Ersatzschrift Segoe UI. Inter mitliefern? (Download nötig, P57)
 F2 Akzentfarbe nach O4 festlegen (zurzeit Gelb #f2c84b)
 F3 Glänzende Display-Knöpfe (P20, P21, P28) oder flache Knöpfe wie Lyricster/Traffiterium?
-F4 GitHub-Repo anlegen und erstes Release veröffentlichen (Freigabe Housi)
+F4 erledigt: Repo housi666/Soundfactory, Release Build 2 (06.12.2026)
 
 ZUKUNFT
 - Song-/Studio-Teil: produzierte Songs hörbar (Web Audio)
@@ -58,6 +60,7 @@ ZUKUNFT
 ERLEDIGT
 
 Gross
+- 06.12.2026 Massstab in Metern, Uhr mit Tag-Nacht-Wechsel, Tempo 0,5× bis 8×
 - 06.12.2026 3D-Grafik mit Kenney-Modellen
 - 06.12.2026 Update-Funktion über GitHub mit SHA-256-Prüfung
 - 06.12.2026 Erste spielbare Version mit Welt und Fabrikhalle
@@ -68,5 +71,6 @@ Mittel
 - 06.12.2026 Symbole statt Text
 
 Klein
+- 06.12.2026 Logo und App-Icon aus Housis Vorlage
 - 06.12.2026 Version, Build und Datum in jeder Datei (P9)
 - 06.12.2026 Logo-Schrift Hypik

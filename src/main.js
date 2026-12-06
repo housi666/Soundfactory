@@ -1,4 +1,4 @@
-// Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Sim } from './game/sim.js';
@@ -9,10 +9,11 @@ import { icon, BUILD_ICON } from './icons.js';
 import { initAbout, openAbout } from './about.js';
 import {
   MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, WORLD_MENU, HALL_MENU,
-  TRUCK, STAGE1_GOAL, DAY_SECONDS, DIRS,
+  TRUCK, STAGE1_GOAL, ROAD, SPEEDS, DAY,
 } from './game/defs.js';
 
-const SAVE_KEY = 'soundfactory.save.v2';
+const SAVE_KEY = 'soundfactory.save.v3';
+localStorage.removeItem('soundfactory.save.v2'); // alter Massstab, nicht mehr ladbar
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString('de-CH');
 const money = n => `Fr. ${fmt(n)}`;
@@ -37,15 +38,18 @@ controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.M
 controls.enableDamping = true;
 controls.dampingFactor = 0.12;
 controls.maxPolarAngle = 1.35;
-controls.minDistance = 6;
-controls.maxDistance = 90;
+controls.minDistance = 12;
+controls.maxDistance = 420;
 controls.screenSpacePanning = false;
 
 const cams = {
-  world: { target: new THREE.Vector3(MAP_SIZE / 2, 0, MAP_SIZE / 2), offset: new THREE.Vector3(0, 32, 28) },
+  world: { target: new THREE.Vector3(MAP_SIZE / 2, 0, MAP_SIZE / 2), offset: new THREE.Vector3(0, 130, 110) },
   hall: null,
 };
 function applyCam(c) {
+  const hall = state.view === 'hall';
+  controls.minDistance = hall ? 4 : 12;
+  controls.maxDistance = hall ? 70 : 420;
   controls.target.copy(c.target);
   renderer.camera.position.copy(c.target).add(c.offset);
   controls.update();
@@ -55,8 +59,6 @@ function storeCam(view) {
   cams[view].target.copy(controls.target);
   cams[view].offset.copy(renderer.camera.position).sub(controls.target);
 }
-applyCam(cams.world);
-
 // ---------- Zustand der Bedienung ----------
 const state = {
   view: 'world',
@@ -69,22 +71,23 @@ const state = {
   speed: 1,
   prevSpeed: 1,
 };
+applyCam(cams.world);
 
 function ctx() {
   if (state.view === 'world') {
     return {
-      defs: WORLD_BUILDINGS, menu: WORLD_MENU, line: 'road',
+      defs: WORLD_BUILDINGS, menu: WORLD_MENU, line: 'road', step: ROAD,
       canPlace: (t, x, z) => sim.canPlace(t, x, z),
       place: (t, x, z) => sim.place(t, x, z),
       remove: (x, z) => sim.remove(x, z),
       at: (x, z) => sim.buildingAt(x, z),
       get: id => sim.buildings.get(id),
-      existsLine: (x, z) => sim.isRoad(x, z),
+      existsLine: (x, z) => sim.roadAt(x, z),
     };
   }
   const h = state.factory.hall;
   return {
-    defs: HALL_BUILDINGS, menu: HALL_MENU, line: 'conveyor',
+    defs: HALL_BUILDINGS, menu: HALL_MENU, line: 'conveyor', step: 1,
     canPlace: (t, x, z) => h.canPlace(t, x, z),
     place: (t, x, z, dir) => h.place(t, x, z, dir),
     remove: (x, z) => h.remove(x, z),
@@ -106,7 +109,7 @@ function enterHall(factory) {
   renderer.setView('hall');
   const h = factory.hall;
   cams.hall = cams.hall && cams.hall.id === factory.id ? cams.hall
-    : { id: factory.id, target: new THREE.Vector3(h.W / 2, 0, h.H / 2), offset: new THREE.Vector3(0, 17, 13) };
+    : { id: factory.id, target: new THREE.Vector3(h.W / 2, 0, h.H / 2), offset: new THREE.Vector3(0, 24, 19) };
   applyCam(cams.hall);
   buildMenu();
   updateTabs();
@@ -176,10 +179,12 @@ function buildMenu() {
   setTool(state.tool);
 }
 
-// Felder einer L-foermigen Linie (erst x, dann z) mit Richtung je Feld
-function linePath(a, b) {
+// Felder einer L-foermigen Linie (erst x, dann z) mit Richtung je Feld.
+// Strassen: Schrittweite 5 m, Felder auf das Strassenraster gelegt.
+const snap = (t, step) => ({ x: Math.floor(t.x / step) * step, z: Math.floor(t.z / step) * step });
+function linePath(a, b, step = 1) {
   const cells = [];
-  const sx = Math.sign(b.x - a.x), sz = Math.sign(b.z - a.z);
+  const sx = Math.sign(b.x - a.x) * step, sz = Math.sign(b.z - a.z) * step;
   const dirX = sx > 0 ? 0 : 2, dirZ = sz > 0 ? 1 : 3;
   for (let x = a.x; x !== b.x; x += sx) cells.push({ x, z: a.z, dir: dirX });
   if (sz === 0) cells.push({ x: b.x, z: a.z, dir: sx === 0 ? state.dir : dirX });
@@ -187,9 +192,10 @@ function linePath(a, b) {
   return cells;
 }
 
+const dims = d => [d.w ?? d.size, d.d ?? d.size];
 function buildOrigin(type, tile) {
-  const s = ctx().defs[type].size;
-  return { x: Math.round(tile.fx - s / 2), z: Math.round(tile.fz - s / 2) };
+  const [w, d] = dims(ctx().defs[type]);
+  return { x: Math.round(tile.fx - w / 2), z: Math.round(tile.fz - d / 2) };
 }
 
 function updateGhost() {
@@ -198,28 +204,29 @@ function updateGhost() {
   const c = ctx();
   if (state.tool.kind === 'demolish') {
     const b = c.at(t.x, t.z);
-    if (b) renderer.showGhost([{ x: b.x, z: b.z, size: b.size, ok: false }]);
-    else if (c.existsLine(t.x, t.z)) renderer.showGhost([{ x: t.x, z: t.z, size: 1, ok: false }]);
+    if (b) { const [w, d] = dims(b); renderer.showGhost([{ x: b.x, z: b.z, w, d, ok: false }]); }
+    else if (c.existsLine(t.x, t.z)) { const p = snap(t, c.step); renderer.showGhost([{ ...p, w: c.step, d: c.step, h: 0.3, ok: false }]); }
     else renderer.showGhost(null);
     return;
   }
   const type = state.tool.type;
   if (type === c.line) {
-    const cells = state.drag ? linePath(state.drag, t) : [{ x: t.x, z: t.z, dir: state.dir }];
+    const p = snap(t, c.step);
+    const cells = state.drag ? linePath(state.drag, p, c.step) : [{ ...p, dir: state.dir }];
     let budget = sim.money;
     renderer.showGhost(cells.map(cell => {
       const exists = c.existsLine(cell.x, cell.z);
       const chk = exists ? { ok: true } : c.canPlace(type, cell.x, cell.z);
       const ok = chk.ok && (exists || budget >= c.defs[type].cost);
       if (ok && !exists) budget -= c.defs[type].cost;
-      return { x: cell.x, z: cell.z, size: 1, ok, dir: type === 'conveyor' ? cell.dir : undefined };
+      return { x: cell.x, z: cell.z, w: c.step, d: c.step, h: c.step > 1 ? 0.3 : 0.15, ok, dir: type === 'conveyor' ? cell.dir : undefined };
     }));
     return;
   }
   const o = buildOrigin(type, t);
-  const s = c.defs[type].size;
-  renderer.showGhost([{ x: o.x, z: o.z, size: s, ok: c.canPlace(type, o.x, o.z).ok }]);
-  if (state.view === 'world' && c.defs[type].radius) renderer.showRing(o.x + s / 2, o.z + s / 2, c.defs[type].radius);
+  const [w, d] = dims(c.defs[type]);
+  renderer.showGhost([{ x: o.x, z: o.z, w, d, h: state.view === 'world' ? 4 : 1, ok: c.canPlace(type, o.x, o.z).ok }]);
+  if (state.view === 'world' && c.defs[type].radius) renderer.showRing(o.x + w / 2, o.z + d / 2, c.defs[type].radius);
 }
 
 function toast(msg, kind = '') {
@@ -247,7 +254,7 @@ canvas.addEventListener('pointerdown', e => {
   const t = renderer.pickTile(e.clientX, e.clientY);
   if (!t) return;
   const c = ctx();
-  if (state.tool.kind === 'build' && state.tool.type === c.line) { state.drag = { x: t.x, z: t.z }; updateGhost(); }
+  if (state.tool.kind === 'build' && state.tool.type === c.line) { state.drag = snap(t, c.step); updateGhost(); }
 });
 canvas.addEventListener('pointerup', e => {
   if (e.button === 2) {
@@ -288,7 +295,8 @@ function click(t) {
   }
   const type = tool.type;
   if (type === c.line) {
-    const cells = state.drag ? linePath(state.drag, t) : [{ x: t.x, z: t.z, dir: state.dir }];
+    const p = snap(t, c.step);
+    const cells = state.drag ? linePath(state.drag, p, c.step) : [{ ...p, dir: state.dir }];
     state.drag = null;
     let placed = 0, err = null;
     for (const cell of cells) {
@@ -332,6 +340,8 @@ window.addEventListener('keydown', e => {
     else if (state.view === 'hall' && state.hover) { if (c.hall.rotate(state.hover.x, state.hover.z)) audio.click(); }
   } else if (e.code === 'KeyX' || e.code === 'Delete') setTool({ kind: 'demolish' });
   else if (e.code === 'Space') { setSpeed(state.speed ? 0 : state.prevSpeed || 1); e.preventDefault(); }
+  else if (['NumpadAdd', 'Equal', 'BracketRight'].includes(e.code)) stepSpeed(1);
+  else if (['NumpadSubtract', 'Minus', 'Slash'].includes(e.code)) stepSpeed(-1);
   else if (e.code === 'Tab') {
     e.preventDefault();
     const f = [...sim.buildings.values()].find(b => b.type === 'factory');
@@ -375,10 +385,18 @@ function setSpeed(s) {
   state.speed = s;
   for (const b of document.querySelectorAll('#speed button')) b.classList.toggle('on', +b.dataset.s === s);
 }
-for (const b of document.querySelectorAll('#speed button')) {
-  const s = +b.dataset.s;
-  b.innerHTML = s === 0 ? icon('pause') : s === 1 ? icon('play') : icon('fast') + `<sub>${s}</sub>`;
+function stepSpeed(d) {
+  const i = Math.max(1, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(state.speed || state.prevSpeed) + d));
+  setSpeed(SPEEDS[i]);
+}
+// Tempo-Knoepfe: Pause, 0,5×, 1×, 2×, 4×, 8×
+for (const s of SPEEDS) {
+  const b = document.createElement('button');
+  b.dataset.s = s;
+  b.innerHTML = s === 0 ? icon('pause') : s === 1 ? icon('play') : s < 1 ? icon('play') + '<sub>½</sub>' : icon('fast') + `<sub>${s}</sub>`;
+  b.title = s === 0 ? 'Pause (Leertaste)' : `Tempo ${String(s).replace('.', ',')}× – 1 Spielstunde = ${String(60 / s).replace('.', ',')} s (+/−)`;
   b.onclick = () => setSpeed(s);
+  $('#speed').append(b);
 }
 $('#sound').innerHTML = icon('soundOn');
 $('#savebtn').innerHTML = icon('save');
@@ -399,7 +417,7 @@ $('#newgame').onclick = () => {
   renderer.truckMeshes.clear();
   enterWorld();
   cams.world.target.set(MAP_SIZE / 2, 0, MAP_SIZE / 2);
-  cams.world.offset.set(0, 32, 28);
+  cams.world.offset.set(0, 130, 110);
   applyCam(cams.world);
 };
 $('#savebtn').onclick = () => { save(); toast(icon('ok') + ' ' + icon('save')); };
@@ -412,8 +430,11 @@ function updateTop() {
   const bal = y.income - y.expenses;
   $('#balance').innerHTML = icon('trend', bal < 0 ? 'down' : '') + `${bal >= 0 ? '+' : '−'}${fmt(Math.abs(bal))}`;
   $('#balance').className = bal >= 0 ? 'pos' : 'neg';
-  const prog = (sim.time % DAY_SECONDS) / DAY_SECONDS;
-  $('#dayprog').style.width = `${prog * 100}%`;
+  const h = sim.clock;
+  const hh = String(Math.floor(h)).padStart(2, '0'), mm = String(Math.floor((h % 1) * 60)).padStart(2, '0');
+  const isDay = h >= 6 && h < 20;
+  $('#clock').innerHTML = icon(isDay ? 'sun' : 'moon', isDay ? 'sun' : 'night') + `${hh}:${mm}`;
+  $('#dayprog').style.width = `${(sim.time % DAY) / DAY * 100}%`;
 }
 
 // ---------- Infofenster ----------
@@ -461,7 +482,7 @@ function renderInfo() {
       rows.push(`<button class="primary" data-act="hall" title="Halle betreten (Tab)">${icon('hall')}</button>`);
     } else if (b.type === 'garage') {
       const own = sim.trucks.filter(t => t.garage === b.id);
-      rows.push(`<p class="row dim" title="Anzahl LKW · Ladung je LKW · Unterhalt pro Tag">${icon('truck')}${own.length} · ${icon('full')}${TRUCK.capacity} · ${icon('money')}${TRUCK.upkeep}/${icon('day')}</p>`);
+      rows.push(`<p class="row dim" title="Anzahl LKW · Ladung je LKW · Unterhalt pro Spielstunde">${icon('truck')}${own.length} · ${icon('full')}${TRUCK.capacity} · ${icon('money')}${TRUCK.upkeep}/h</p>`);
       rows.push('<ul class="trucks">' + own.map(t => {
         const [ic, txt] = TRUCK_STATE[t.state];
         return `<li title="${t.status || txt}">${icon(t.status ? 'warn' : ic)}<b>${t.id}</b>${t.cargo ? chip(t.cargo.item, t.cargo.n) : `<span class="dim">${t.status || txt}</span>`}</li>`;
@@ -477,7 +498,7 @@ function renderInfo() {
     } else if (def.recipe) {
       rows.push(`<p class="row" title="Eingang">${icon('dock_in')}${bufList(b.inBuf)}</p><p class="row" title="Ausgang">${icon('dock_out')}${bufList(b.outBuf)}</p>`);
       rows.push(bar('wait', b.working ? b.progress / def.recipe.time : 0, 'Fortschritt'));
-      rows.push(`<p class="dim small" title="Unterhalt pro Tag">${icon('money')}${def.upkeep}/${icon('day')}</p>`);
+      rows.push(`<p class="dim small" title="Unterhalt pro Spielstunde">${icon('money')}${def.upkeep}/h</p>`);
     } else {
       const buf = b.type === 'dock_in' ? state.factory.inBuf : state.factory.outBuf;
       rows.push(`<p class="row">${bufList(buf)}</p>`);
@@ -562,13 +583,15 @@ function frame(now) {
   if (state.view === 'world') {
     slow += dt;
     if (sim.dirty || slow > 0.5) { renderer.syncWorld(sim); slow = 0; }
+    renderer.setFocus(controls.target.x, controls.target.z);
+    renderer.setTime(sim.clock);
     renderer.updateTrucks(sim);
     const sel = state.selected && state.selected.view === 'world' ? state.selected.id : null;
     renderer.highlight(renderer.worldBuildings, sel);
     const b = sel && sim.buildings.get(sel);
     if (state.tool.kind === 'select') {
       const r = b && WORLD_BUILDINGS[b.type].radius;
-      renderer.showRing(r ? b.x + b.size / 2 : null, b ? b.z + b.size / 2 : 0, r || null);
+      renderer.showRing(r ? b.x + b.w / 2 : null, b ? b.z + b.d / 2 : 0, r || null);
     }
   } else {
     renderer.syncHall();

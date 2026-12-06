@@ -1,13 +1,16 @@
-// Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+// Soundfactory v0.1.2.0 · Build 3 · 2026-12-06
 // 3D-Darstellung mit Kenney-Modellen (CC0, www.kenney.nl).
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, DIRS } from './defs.js';
+import { MAP_SIZE, ROAD, ROAD_N, LANE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, DIRS } from './defs.js';
 import { fitted, Instancer } from './models.js';
 import { icon, BUILD_ICON } from '../icons.js';
 
-const N = MAP_SIZE;
-const COLORS = { ground: 0x6f8f4e, hallWall: 0x4a4d6a, sky: 0xa9c4d8, hallBg: 0x23252f };
+const N = MAP_SIZE, RN = ROAD_N;
+const COLORS = { ground: 0x6f8f4e, hallWall: 0x4a4d6a, sky: 0xa9c4d8, night: 0x0b1530, dusk: 0xe39a6c, hallBg: 0x23252f };
+const TRUCK_W = 2.5;     // LKW-Breite in Metern (Spur 2,5 m, PKW waere 2 m)
+const TREE_H = 9;        // ausgewachsener Baum in Metern
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Richtungsbits fuer Strassen/Baender: Ost=1, Sued=2, West=4, Nord=8 (passend zu DIRS 0..3)
 const BIT = [1, 2, 4, 8];
@@ -52,7 +55,7 @@ export class Renderer {
     this.labels.domElement.className = 'labels';
     container.appendChild(this.labels.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500);
+    this.camera = new THREE.PerspectiveCamera(45, 1, 0.5, 2000);
     this.view = 'world';
     this.m4 = new THREE.Matrix4();
     this.q = new THREE.Quaternion();
@@ -100,25 +103,41 @@ export class Renderer {
   makeWorldScene() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(COLORS.sky);
-    scene.fog = new THREE.Fog(COLORS.sky, 80, 150);
-    this.lights(scene, N);
+    scene.fog = new THREE.Fog(COLORS.sky, 350, 900);
+    // Himmel: Sonne (mit Schatten), Mond, Himmelslicht – gesteuert ueber setTime()
+    this.hemi = new THREE.HemisphereLight(0xeef4ff, 0x5a4a3a, 1.6);
+    this.sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.05;
+    const c = this.sun.shadow.camera;
+    c.left = c.bottom = -90; c.right = c.top = 90; c.near = 1; c.far = 600;
+    this.moon = new THREE.DirectionalLight(0x9fb4ff, 0);
+    this.moon.position.set(-100, 200, -60);
+    this.moon.target.position.set(0, 0, 0);
+    scene.add(this.hemi, this.sun, this.sun.target, this.moon, this.moon.target);
+    this.skyCol = new THREE.Color();
+    this.focus = new THREE.Vector3(N / 2, 0, N / 2);
+
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(N, N), new THREE.MeshLambertMaterial({ color: COLORS.ground }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(N / 2, 0, N / 2);
     ground.receiveShadow = true;
     scene.add(ground);
-    const grid = new THREE.GridHelper(N, N, 0x000000, 0x000000);
-    grid.position.set(N / 2, 0.003, N / 2);
-    grid.material.opacity = 0.05; grid.material.transparent = true;
+    // Raster im Strassenmass (5 m)
+    const grid = new THREE.GridHelper(N, RN, 0x000000, 0x000000);
+    grid.position.set(N / 2, 0.02, N / 2);
+    grid.material.opacity = 0.06; grid.material.transparent = true;
     scene.add(grid);
 
-    this.treeBig = new Instancer(fitted('treeLarge', 1, { height: 1.5 }), N * N);
-    this.treeYoung = new Instancer(fitted('treeSmall', 1, { height: 1.0 }), N * N);
+    this.treeBig = new Instancer(fitted('treeLarge', 1, { height: TREE_H }), 20000);
+    this.treeYoung = new Instancer(fitted('treeSmall', 1, { height: TREE_H * 0.7 }), 20000);
     scene.add(this.treeBig.group, this.treeYoung.group);
 
     this.roadInst = {};
     for (const [key] of ROAD_VARIANTS) {
-      this.roadInst[key] = new Instancer(fitted(key, 1, { fill: 1 }), N * N, { castShadow: false });
+      this.roadInst[key] = new Instancer(fitted(key, ROAD, { fill: 1 }), RN * RN, { castShadow: false });
       scene.add(this.roadInst[key].group);
     }
 
@@ -126,12 +145,38 @@ export class Renderer {
     this.truckGroup = new THREE.Group();
     scene.add(this.worldBuildings, this.truckGroup);
     this.truckMeshes = new Map();
-    this.truckTemplate = fitted('truck', 0.9);
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
-    this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.06; this.ring.visible = false;
+    this.truckTemplate = fitted('truck', 1, { fit: [TRUCK_W, 1e6], fill: 1 });
+    this.truckLen = new THREE.Box3().setFromObject(this.truckTemplate).getSize(new THREE.Vector3()).z;
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
+    this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.08; this.ring.visible = false;
     scene.add(this.ring);
     return scene;
   }
+
+  // Tageszeit (Stunden 0..24) → Sonnenstand, Licht- und Himmelsfarbe.
+  // Sonnenaufgang 6 Uhr im Osten (+x), Untergang 20 Uhr im Westen.
+  setTime(hours) {
+    const a = (hours - 6) / 14 * Math.PI;       // 0 = Aufgang, π = Untergang
+    const elev = Math.sin(a) * (a > 0 && a < Math.PI ? 1 : 0.6);
+    const dayF = smooth(-0.12, 0.25, elev);
+    const dir = this.v.set(Math.cos(a), Math.max(0.08, Math.sin(a)) * 0.9, 0.45).normalize();
+    this.sun.position.copy(this.focus).addScaledVector(dir, 300);
+    this.sun.target.position.copy(this.focus);
+    this.sun.intensity = 2.3 * smooth(0, 0.18, elev);
+    this.sun.color.setHex(0xfff0d8).lerp(new THREE.Color(COLORS.dusk), 1 - smooth(0.05, 0.4, elev));
+    this.moon.intensity = 0.45 * (1 - dayF);
+    this.moon.target.position.copy(this.focus);
+    this.moon.position.copy(this.focus).add(new THREE.Vector3(-120, 220, -80));
+    this.hemi.intensity = 0.35 + 1.25 * dayF;
+    const sky = this.skyCol.setHex(COLORS.night).lerp(new THREE.Color(COLORS.sky), dayF);
+    sky.lerp(new THREE.Color(COLORS.dusk), Math.max(0, 1 - Math.abs(elev) / 0.22) * 0.55);
+    this.world.background.copy(sky);
+    this.world.fog.color.copy(sky);
+    this.night = 1 - dayF;
+  }
+
+  // Schattenbereich folgt dem Blickpunkt der Kamera
+  setFocus(x, z) { this.focus.set(x, 0, z); }
 
   syncWorld(sim) {
     // Baeume: ausgewachsen gross, junge wachsen sichtbar
@@ -139,64 +184,58 @@ export class Renderer {
     for (const [i, t] of sim.trees) {
       const x = i % N + 0.5, z = Math.floor(i / N) + 0.5;
       const rot = (i * 2.399) % (Math.PI * 2); // feste "Zufalls"-Drehung je Feld
-      if (t.g >= 1) this.treeBig.add(this.mat(x, 0, z, rot, 0.9 + ((i * 7) % 5) * 0.05));
-      else this.treeYoung.add(this.mat(x, 0, z, rot, 0.3 + 0.7 * t.g));
+      if (t.g >= 1) this.treeBig.add(this.mat(x, 0, z, rot, 0.85 + ((i * 7) % 5) * 0.06));
+      else this.treeYoung.add(this.mat(x, 0, z, rot, 0.15 + 0.85 * t.g));
     }
     this.treeBig.end(); this.treeYoung.end();
 
     if (!sim.dirty) return;
-    // Strassen: Teil und Drehung nach Nachbarn
+    // Strassen (5-m-Raster): Teil und Drehung nach Nachbarn
     for (const k in this.roadInst) this.roadInst[k].begin();
-    for (let i = 0; i < N * N; i++) {
+    for (let i = 0; i < RN * RN; i++) {
       if (!sim.roads[i]) continue;
-      const x = i % N, z = Math.floor(i / N);
+      const rx = i % RN, rz = Math.floor(i / RN);
       let mask = 0;
-      DIRS.forEach(([dx, dz], d) => {
-        const nx = x + dx, nz = z + dz;
-        if (sim.isRoad(nx, nz) || this.roadJoinsBuilding(sim, nx, nz)) mask |= BIT[d];
-      });
+      DIRS.forEach(([dx, dz], d) => { if (sim.isRoadCell(rx + dx, rz + dz)) mask |= BIT[d]; });
       for (const [key, base] of ROAD_VARIANTS) {
         const k = matchRotation(base, mask);
         if (k < 0) continue;
-        this.roadInst[key].add(this.mat(x + 0.5, 0, z + 0.5, k * Math.PI / 2));
+        this.roadInst[key].add(this.mat(rx * ROAD + ROAD / 2, 0, rz * ROAD + ROAD / 2, k * Math.PI / 2));
         break;
       }
     }
     for (const k in this.roadInst) this.roadInst[k].end();
 
-    // Gebaeude
+    // Gebaeude (w × d Meter)
     this.clearGroup(this.worldBuildings);
     this.lastHighlight = undefined;
     for (const b of sim.buildings.values()) {
       const def = WORLD_BUILDINGS[b.type];
       const g = new THREE.Group();
-      const model = ownMaterials(fitted(b.type, def.size, { fill: b.type === 'market_ext' ? 0.85 : 0.95 }));
+      const model = ownMaterials(fitted(b.type, 1, { fit: [def.w, def.d], fill: b.type === 'market_ext' ? 0.85 : 0.95 }));
       g.add(model);
       g.userData.h = model.userData.h;
-      if (b.type === 'forestry' || b.type === 'sawmill_ext') this.addWoodPile(g, def.size);
-      g.position.set(b.x + b.size / 2, 0, b.z + b.size / 2);
+      if (b.type === 'forestry' || b.type === 'sawmill_ext') this.addWoodPile(g, def.w, def.d);
+      g.position.set(b.x + def.w / 2, 0, b.z + def.d / 2);
       g.userData.id = b.id;
       const lb = label(icon(BUILD_ICON[b.type]), def.external ? 'lbl ext' : 'lbl');
-      lb.position.set(0, g.userData.h + 0.5, 0);
+      lb.position.set(0, g.userData.h + 2, 0);
       g.add(lb);
       this.worldBuildings.add(g);
     }
     sim.dirty = false;
   }
 
-  // Strassenstueck bekommt einen Anschluss zur Einfahrt, wenn daneben ein Gebaeude steht
-  roadJoinsBuilding() { return false; }
-
-  addWoodPile(g, size) {
-    const pal = ownMaterials(fitted('pallet', 0.7));
-    const pl = fitted('planks', 0.7);
-    const off = size / 2 - 0.45;
-    pal.position.set(off, 0, off);
-    pl.position.set(off, pal.userData.h, off);
-    const pl2 = fitted('planks', 0.7);
-    pl2.position.set(off, pal.userData.h + pl.userData.h, off);
-    pl2.rotation.y = 0.4;
-    g.add(pal, pl, pl2);
+  // Holzstapel auf Paletten (Palette ~1,2 m) in einer Ecke des Gelaendes
+  addWoodPile(g, w, d) {
+    for (let k = 0; k < 3; k++) {
+      const pal = ownMaterials(fitted('pallet', 1.3));
+      const pl = fitted('planks', 1.3);
+      const x = w / 2 - 1 - k * 1.6, z = d / 2 - 1;
+      pal.position.set(x, 0, z);
+      pl.position.set(x, pal.userData.h, z);
+      g.add(pal, pl);
+    }
   }
 
   clearGroup(g) {
@@ -214,17 +253,18 @@ export class Renderer {
       if (!g) {
         g = new THREE.Group();
         g.add(this.truckTemplate.clone(true));
-        const cargo = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.36), new THREE.MeshLambertMaterial({ color: 0xffffff }));
-        cargo.position.set(0, 0.24, -0.16);
+        const s = this.truckLen / 0.9; // Ladung im Verhaeltnis zum Modell
+        const cargo = new THREE.Mesh(new THREE.BoxGeometry(0.3 * s, 0.16 * s, 0.36 * s), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        cargo.position.set(0, 0.24 * s, -0.16 * s);
         cargo.castShadow = true;
         g.add(cargo);
         g.userData.cargo = cargo;
         this.truckGroup.add(g);
         this.truckMeshes.set(t.id, g);
       }
-      // Rechtsverkehr: leicht nach rechts versetzt
-      const off = 0.18;
-      g.position.set(t.x - Math.cos(t.heading) * off, 0.02, t.z + Math.sin(t.heading) * off);
+      // Rechtsverkehr: Spurmitte 1,25 m rechts der Strassenmitte
+      const off = LANE / 2;
+      g.position.set(t.x - Math.cos(t.heading) * off, 0.05, t.z + Math.sin(t.heading) * off);
       g.rotation.y = t.heading;
       const cargo = g.userData.cargo;
       cargo.visible = !!t.cargo;
@@ -287,7 +327,7 @@ export class Renderer {
     this.floorInst.end();
     // Wandsockel (vorne offen, damit die Kamera hineinsieht)
     const wallMat = new THREE.MeshLambertMaterial({ color: COLORS.hallWall });
-    for (const [w, h, d, x, z] of [[W + 0.4, 2.2, 0.2, W / 2, -0.1], [0.2, 2.2, H, -0.1, H / 2], [0.2, 2.2, H, W + 0.1, H / 2], [W + 0.4, 0.25, 0.2, W / 2, H + 0.1]]) {
+    for (const [w, h, d, x, z] of [[W + 0.4, 4, 0.2, W / 2, -0.1], [0.2, 4, H, -0.1, H / 2], [0.2, 4, H, W + 0.1, H / 2], [W + 0.4, 0.3, 0.2, W / 2, H + 0.1]]) {
       const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
       wall.position.set(x, h / 2, z);
       wall.castShadow = wall.receiveShadow = true;
@@ -296,8 +336,8 @@ export class Renderer {
     // Fensterband an der Rueckwand
     const glass = new THREE.MeshLambertMaterial({ color: 0xbfe3ff, emissive: 0x334455 });
     for (let x = 1.5; x < W - 1; x += 3) {
-      const win = new THREE.Mesh(new THREE.BoxGeometry(2, 0.7, 0.05), glass);
-      win.position.set(x + 0.5, 1.4, 0.01);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 0.05), glass);
+      win.position.set(x + 0.5, 2.6, 0.01);
       this.hallStatic.add(win);
     }
     hall.dirty = true;
@@ -445,11 +485,12 @@ export class Renderer {
     this.ghost.removeFromParent();
     if (!cells || !cells.length) return;
     for (const c of cells) {
-      const h = c.size > 1 ? 1 : 0.15;
+      const w = c.w ?? c.size, d = c.d ?? c.size;
+      const h = c.h ?? (w > 1 ? 1 : 0.15);
       const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(c.size - 0.08, h, c.size - 0.08),
+        new THREE.BoxGeometry(w - 0.08, h, d - 0.08),
         new THREE.MeshBasicMaterial({ color: c.ok ? 0x5ad17a : 0xe0524b, transparent: true, opacity: 0.45, depthWrite: false }));
-      mesh.position.set(c.x + c.size / 2, h / 2, c.z + c.size / 2);
+      mesh.position.set(c.x + w / 2, h / 2, c.z + d / 2);
       this.ghost.add(mesh);
       if (c.dir !== undefined) {
         const a = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.4, 3), new THREE.MeshBasicMaterial({ color: 0xffffff }));
