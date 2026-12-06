@@ -1,0 +1,54 @@
+<!-- Soundfactory v0.1.1.0 · Build 2 · 2026-12-06 -->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Soundfactory</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loading"><div class="logo">Soundfactory</div><span><b></b></span></div>
+  <div id="view"></div>
+
+  <header id="top">
+    <div class="brand logo">Soundfactory</div>
+    <div id="tabs"></div>
+    <div class="stats">
+      <span id="money" title="Kontostand"></span>
+      <span id="balance" title="Gewinn/Verlust gestern"></span>
+      <span class="daybox" title="Spieltag"><span id="day"></span><span class="dayline"><i id="dayprog"></i></span></span>
+    </div>
+    <div id="speed">
+      <button data-s="0" title="Pause (Leertaste)"></button>
+      <button data-s="1" title="Normale Geschwindigkeit"></button>
+      <button data-s="2" title="Doppelte Geschwindigkeit"></button>
+      <button data-s="4" title="Vierfache Geschwindigkeit"></button>
+    </div>
+    <div class="menu">
+      <button id="sound" title="Ton an/aus"></button>
+      <button id="savebtn" title="Speichern"></button>
+      <button id="newgame" title="Neues Spiel"></button>
+      <button id="infobtn" title="Info: Tipps, Changelog, Update, Rechtstexte, Support"></button>
+    </div>
+  </header>
+
+  <aside id="roadmap" title="Roadmap – klicken zum Ein-/Ausklappen"></aside>
+  <aside id="info" hidden></aside>
+  <nav id="build"></nav>
+  <div id="credit"></div>
+  <div id="toast"></div>
+  <div id="modal" hidden></div>
+  <div id="about" hidden></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

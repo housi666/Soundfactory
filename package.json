@@ -1,0 +1,51 @@
+{
+  "name": "soundfactory",
+  "productName": "Soundfactory",
+  "version": "0.1.1",
+  "description": "Soundfactory - Wirtschaftssimulation mit Produktionsketten für Musikinstrumente",
+  "author": "Housi",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "vendor": "node tools/vendor.mjs",
+    "stamp": "node tools/stamp.mjs",
+    "start": "npm run vendor && npm run stamp && electron .",
+    "web": "npm run vendor && node tools/serve.mjs 5178",
+    "test": "node tests/sim.test.mjs",
+    "dist": "npm run vendor && npm run stamp && electron-builder --win nsis --publish never"
+  },
+  "build": {
+    "appId": "ch.housi.soundfactory",
+    "productName": "Soundfactory",
+    "buildVersion": "0.1.1.0",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "updater.js",
+      "version.json",
+      "Changelog.txt",
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Soundfactory",
+      "artifactName": "Soundfactory-Setup-v0.1.1.0-Build2.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "three": "^0.187.0"
+  }
+}

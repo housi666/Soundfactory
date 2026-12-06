@@ -1,0 +1,72 @@
+Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+Soundfactory – RoadMap
+Version 0.1.1.0 · Build 2 · 06.12.2026 · Phase: Pre-Alpha
+
+FAHRPLAN
+
+Pre-Alpha
+[x] Spielbare Kette Wald → Forstbetrieb → LKW → externe Sägerei → Fabrikhalle → Handelskontor
+[x] Fabrikhalle mit 3 Maschinenstufen (Brett → Kantel → Korpus → Blockflöte)
+[x] 3D-Grafik mit Kenney-Modellen
+[x] Symbole statt Text
+[x] Installer und Update über GitHub (P29)
+[x] Info-Fenster: Tipps, Changelog, Update, Rechtstexte, Support (P19)
+[ ] GitHub-Repo housi666/Soundfactory und erstes Release
+[ ] Balancing Stufe 1 (Geld, Taktzeiten, Preise)
+[ ] Eigenes App-Icon
+
+Alpha
+[ ] Stufe 2: weiteres Instrument (z. B. Gitarre: Korpus, Hals, Elektronik)
+[ ] Mehrere Fabriken und Hallen-Ausbau
+[ ] Statistik-Fenster (Einnahmen, Ausgaben, Produktion)
+[ ] Englisch zusätzlich (E5)
+
+Beta
+[ ] Test-Checkliste
+[ ] Spielstände verwalten (mehrere Speicherplätze)
+
+Prerelease
+[ ] Feinschliff, Leistung
+
+1.0.0
+[ ] Release
+
+DEINE EINTRÄGE
+
+Wichtig
+- Wald → Transport (LKW) → Forstbetrieb → Transport → Verarbeitung mit mehreren Maschinen, wie Production Line / Automation Empire
+- 3 Stufen von Brett zu Flöte; Bretter werden extern produziert
+
+Mittel
+
+Optional
+
+Zukunft
+- Weitere Produktionsketten mit Musik (Song-/Studio-Teil, Plattenpresswerk)
+
+OFFEN
+
+F1 Schrift Inter (E12) ist nicht auf dem Rechner installiert; zurzeit Ersatzschrift Segoe UI. Inter mitliefern? (Download nötig, P57)
+F2 Akzentfarbe nach O4 festlegen (zurzeit Gelb #f2c84b)
+F3 Glänzende Display-Knöpfe (P20, P21, P28) oder flache Knöpfe wie Lyricster/Traffiterium?
+F4 GitHub-Repo anlegen und erstes Release veröffentlichen (Freigabe Housi)
+
+ZUKUNFT
+- Song-/Studio-Teil: produzierte Songs hörbar (Web Audio)
+- Plattenpresswerk, Konzerte, Touren
+
+ERLEDIGT
+
+Gross
+- 06.12.2026 3D-Grafik mit Kenney-Modellen
+- 06.12.2026 Update-Funktion über GitHub mit SHA-256-Prüfung
+- 06.12.2026 Erste spielbare Version mit Welt und Fabrikhalle
+
+Mittel
+- 06.12.2026 Installer (NSIS) statt portabler EXE
+- 06.12.2026 Info-Fenster mit Tipps, Changelog, Rechtstexten, Support
+- 06.12.2026 Symbole statt Text
+
+Klein
+- 06.12.2026 Version, Build und Datum in jeder Datei (P9)
+- 06.12.2026 Logo-Schrift Hypik

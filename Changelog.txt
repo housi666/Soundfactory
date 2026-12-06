@@ -1,0 +1,22 @@
+Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
+Soundfactory – Changelog
+Neueste Version zuerst. Zeiten = Schweizer Zeit
+
+v0.1.1.0 · Build 2 · 06.12.2026 22:15
+- 3D-Grafik mit Kenney-Modellen (CC0): Bäume, Strassen mit automatischen Kurven und Kreuzungen, LKW mit sichtbarer Ladung, Gebäude, Hallenboden, Förderbänder mit Kurvenstücken, Maschinen
+- Symbole statt Text in Baumenü, Kopfzeile, Infofenster, Roadmap und 3D-Beschriftungen (Text als Tooltip)
+- Info-Fenster mit Tipps, Changelog, Update, Rechtstexten und Support
+- Update über GitHub: Prüfung auf Knopfdruck oder beim Start (Standard aus), Download mit Fortschritt und Abbruch, SHA-256-Prüfung vor der Installation
+- Installationsdatei (Setup) statt portabler EXE
+- Anzeige Produktname, Version, «Made by Housi», «Coded with Claude»
+- Logo-Schrift Hypik
+- Ladebalken beim Start
+
+** PRE-ALPHA **
+v0.1.0.0 · Build 1 · 06.12.2026 21:50
+- Erste spielbare Version
+- Welt: Wald, Forstbetrieb, Strassen, Fuhrpark mit LKW, externe Sägerei, Handelskontor
+- Instrumentenfabrik mit begehbarer Halle: Zuschnittsäge, Drechselbank, Bohr- & Stimmstation, Förderbänder
+- Wirtschaft mit Unterhalt, Preisen und Tagesbilanz
+- Roadmap Stufe 1: 50 Blockflöten verkaufen
+- Flötenton bei jedem Verkauf, automatisches Speichern
