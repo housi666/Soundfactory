@@ -16,6 +16,7 @@ Pre-Alpha
 [x] Eigenes App-Icon
 
 Alpha
+[ ] Feste Band-Ein- und -Ausgänge für alle Maschinen (Halle) und Fabriken/Produktionsgebäude (Welt), wie beim Forst und Vertrieb: sichtbar markiert, drehen mit
 [ ] Abreissen mit Rahmen ziehen: alles im Rahmen wird entfernt; enthält er Fabriken oder Produktionsgebäude (Forst, Sägerei, Maschinen), vorher nachfragen
 [ ] Glänzende Display-Knöpfe für alle Knöpfe (P20 Glasfläche mit Lichtstreifen im gleichen Takt, aus bei «weniger Bewegung»; P21 Klick-Rückmeldung; P28 Farbe je Aufgabe)
 [ ] Forschung: Maschinen, Instrumente und Verbesserungen freischalten
@@ -51,6 +52,7 @@ Wichtig
 - Speicherfunktion und Spielstandverwaltung (06.12.2026)
 - Meine üblichen glänzenden Display-Knöpfe (06.12.2026)
 - Beim Löschen Rahmen ziehen; bei Fabriken und Produktionen nachfragen (06.12.2026)
+- Maschinen definieren vor allem ihre Ein- und Ausgänge für Förderbänder; dasselbe für die Fabriken (06.12.2026)
 
 Mittel
 
