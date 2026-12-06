@@ -2,6 +2,16 @@ Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
 Soundfactory – Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.1.6.0 · Build 10 · 06.12.2026 23:54
+- Jedes Gebäude und jede Maschine hat genau einen Band-Eingang (blau) und einen Ausgang (orange), dort wo das Modell eine Öffnung hat
+- Sägerei: Eingang am Rolltor, Ausgang an der Glastür (beide vorne); Fabrik: Eingang hinten, Ausgang vorne (an den Türen); Forst: Ausgang hinten; Vertrieb: Eingang hinten
+- Säge, Gattersäge und Bohrstation laufen gerade durch (West → Ost), Entrindung und Drechselbank machen eine Kurve (West → Süd)
+- Wareneingang und -ausgang in der Halle sitzen innen an den passenden Toren
+- Markierungen in Welt, Halle und Bau-Vorschau; sie drehen mit (R)
+- Bänder an anderen Stellen liefern nicht mehr («Nur am markierten Eingang»)
+- Update-Prüfung fragt GitHub immer frisch ab (kein zwischengespeichertes altes Release mehr)
+- Alte Spielstände werden nicht mehr geladen
+
 v0.1.5.0 · Build 9 · 06.12.2026 23:37
 - Neu: Einstellungen (Zahnrad in der Kopfzeile) mit Abschnitt Grafik
 - Raster ein- und ausschaltbar; Zoom-Raster (nah 1 m, mittel 5 m, fern 25 m) ebenfalls schaltbar

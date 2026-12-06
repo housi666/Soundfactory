@@ -1,4 +1,4 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 // 3D-Darstellung mit Kenney-Modellen (CC0, www.kenney.nl).
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -6,6 +6,7 @@ import { MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, DIRS } from './defs.j
 import { fitted, Instancer } from './models.js';
 import { icon, BUILD_ICON } from '../icons.js';
 import { Sim } from './sim.js';
+import { portsOf } from './ports.js';
 
 const N = MAP_SIZE;
 const COLORS = { ground: 0x6f8f4e, hallWall: 0x4a4d6a, sky: 0xa9c4d8, night: 0x0b1530, dusk: 0xe39a6c, hallBg: 0x23252f };
@@ -290,8 +291,7 @@ export class Renderer {
       g.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       g.rotation.y = (b.rot || 0) * Math.PI / 2;
       g.userData.id = b.id;
-      const port = Sim.port(b.type, b.x, b.z, b.rot || 0);
-      if (port) this.worldBuildings.add(this.portMarker(port, def.port === 'in'));
+      this.addPortMarkers(this.worldBuildings, Sim.ports(b.type, b.x, b.z, b.rot || 0));
       const lb = label(icon(BUILD_ICON[b.type]), def.external ? 'lbl ext' : 'lbl');
       lb.position.set(0, g.userData.h + 2, 0);
       g.add(lb);
@@ -300,13 +300,19 @@ export class Renderer {
     sim.dirty = false;
   }
 
-  // Bandanschluss: dunkle Platte mit Pfeil (hinaus oder hinein)
-  portMarker(port, inward, ghost = false) {
+  // Ein- und Ausgang als Markierung in eine Gruppe legen
+  addPortMarkers(group, ports, ghost = false, size = 1) {
+    if (ports.in) group.add(this.portMarker(ports.in, true, ghost, size));
+    if (ports.out) group.add(this.portMarker(ports.out, false, ghost, size));
+  }
+
+  // Bandanschluss: Platte mit Pfeil (orange = hinaus, blau = hinein)
+  portMarker(port, inward, ghost = false, size = 1) {
     const g = new THREE.Group();
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.96),
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.96 * size, 0.05, 0.96 * size),
       new THREE.MeshBasicMaterial({ color: inward ? 0x2f6fb0 : 0xd08a2a, transparent: ghost, opacity: ghost ? 0.8 : 1 }));
     plate.position.y = 0.03;
-    const a = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 3), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const a = new THREE.Mesh(new THREE.ConeGeometry(0.28 * size, 0.5 * size, 3), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     a.rotation.x = Math.PI / 2;
     a.position.y = 0.1;
     g.add(plate, a);
@@ -398,6 +404,7 @@ export class Renderer {
       this.partLabels.set(p.id, lb);
       g.userData.id = p.id;
       this.hallParts.add(g);
+      this.addPortMarkers(this.hallParts, portsOf(def, p.size, p.size, p.x, p.z, p.dir || 0), false, 0.8);
     }
     hall.dirty = false;
   }
@@ -512,7 +519,7 @@ export class Renderer {
         piv.position.set(c.x + 0.5, 0.45, c.z + 0.5);
         this.ghost.add(piv);
       }
-      if (c.port) this.ghost.add(this.portMarker(c.port, c.portIn, true));
+      if (c.ports) this.addPortMarkers(this.ghost, c.ports, true, this.view === 'hall' ? 0.8 : 1);
       // Vorderseite bei Gebaeuden/Maschinen: Pfeil an der vorderen Kante
       if (c.front !== undefined) {
         const s = Math.max(0.4, Math.min(w, d) / 5);

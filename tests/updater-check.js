@@ -1,4 +1,4 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 // Prüft die Update-Abfrage gegen GitHub ohne Fenster: npx electron tests/updater-check.js
 const { app } = require('electron');
 const updater = require('../updater');

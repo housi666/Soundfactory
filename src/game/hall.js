@@ -1,9 +1,10 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 // Innenleben eines Gebaeudes mit Halle (Saegerei, Instrumentenfabrik): Raster mit Maschinen und Foerderbaendern.
 // Groesse, Baumenue und angenommene Waren kommen aus WORLD_BUILDINGS[typ].hall.
 import {
   HALL_BUILDINGS, CONVEYOR_SPEED, CONVEYOR_SPACING, WORLD_BUILDINGS, REFUND_RATE, DIRS, beltGap,
 } from './defs.js';
+import { portsOf } from './ports.js';
 
 export class Hall {
   constructor(sim, factory) {
@@ -19,11 +20,26 @@ export class Hall {
     this.dirty = true;
   }
 
+  // Wareneingang/-ausgang innen an der Wand, wo draussen der Band-Anschluss des Gebaeudes liegt.
+  // Hallenraster = ungedrehtes Gebaeude, daher passen Seite und Feld direkt.
   init() {
-    const mid = Math.floor(this.H / 2) - 1;
-    this.place('dock_in', 0, mid, 0, true);
-    this.place('dock_out', this.W - 2, mid, 0, true);
+    const ports = WORLD_BUILDINGS[this.factory.type].ports || {};
+    for (const [type, spec] of [['dock_in', ports.in], ['dock_out', ports.out]]) {
+      if (!spec) continue;
+      const len = spec.side % 2 ? this.W : this.H;
+      const a = Math.max(0, Math.min((spec.at ?? Math.floor(len / 2)), len - 2));
+      const [x, z] = [[this.W - 2, a], [a, this.H - 2], [0, a], [a, 0]][spec.side];
+      // Modell gibt ungedreht nach Sued (1) ab; drehen, bis es von der Wand weg in die Halle zeigt
+      const inward = (spec.side + 2) % 4;
+      this.place(type, x, z, (1 - inward + 4) % 4, true);
+    }
     return this;
+  }
+
+  // Ein- und Ausgang eines Teils (Maschinen, Docks); Baender haben keine
+  portsOfPart(p) {
+    if (p.type === 'conveyor') return { in: null, out: null };
+    return portsOf(HALL_BUILDINGS[p.type], p.size, p.size, p.x, p.z, p.dir || 0);
   }
 
   idx(x, z) { return z * this.W + x; }
@@ -128,20 +144,20 @@ export class Hall {
     }
   }
 
-  // Foerderbaender am Rand eines Teils, die von ihm wegzeigen
+  // Ausgangsband eines Teils: nur das Band am markierten Ausgang, wenn es vom Teil wegzeigt
   outputConveyors(p) {
-    const res = [], s = p.size;
-    const inside = (x, z) => x >= p.x && x < p.x + s && z >= p.z && z < p.z + s;
-    for (let k = 0; k < s; k++) {
-      for (const [x, z] of [[p.x + k, p.z - 1], [p.x + k, p.z + s], [p.x - 1, p.z + k], [p.x + s, p.z + k]]) {
-        const c = this.partAt(x, z);
-        if (!c || c.type !== 'conveyor') continue;
-        const [dx, dz] = DIRS[c.dir];
-        if (inside(x + dx, z + dz)) continue;
-        res.push(c);
-      }
-    }
-    return res;
+    const port = this.portsOfPart(p).out;
+    if (!port) return [];
+    const c = this.partAt(port.x, port.z);
+    if (!c || c.type !== 'conveyor') return [];
+    const [dx, dz] = DIRS[c.dir];
+    return this.partAt(c.x + dx, c.z + dz) === p ? [] : [c];
+  }
+
+  // Band c liegt am markierten Eingang von p
+  atInput(p, c) {
+    const port = this.portsOfPart(p).in;
+    return !!port && port.x === c.x && port.z === c.z;
   }
 
   pushOutputs(p) {
@@ -202,7 +218,8 @@ export class Hall {
         this.put(next, head.t);
         c.status = 'läuft';
       } else c.status = 'Stau';
-    } else if (this.accepts(next, head.t)) {
+    } else if (!this.atInput(next, c)) c.status = 'Nur am markierten Eingang';
+    else if (this.accepts(next, head.t)) {
       items.shift();
       this.deliver(next, head.t);
       c.status = 'läuft';

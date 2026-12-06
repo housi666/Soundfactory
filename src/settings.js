@@ -1,4 +1,4 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 // Spieleinstellungen (lokal gespeichert). Aenderungen melden sich per Ereignis 'sf-settings'.
 const KEY = 'soundfactory.settings';
 const DEFAULTS = {

@@ -1,4 +1,4 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 // Info-Fenster (P19): Tipps, Changelog, Update (P29), Rechtstexte, Support. Kopf nach P15.
 import { VERSION } from './version.js';
 import { icon } from './icons.js';
@@ -40,10 +40,10 @@ const TIPS = `
 <li>${icon('forestry')} Der Forstbetrieb liefert bis 20 ${icon('log')} Baumstämme pro Minute, wenn rund 80 % der Fläche im Kreis bewaldet sind. Er forstet selbst auf.</li>
 <li>${icon('conveyor')} Alles läuft über Förderbänder: ${icon('log')} → ${icon('sawmill')}, ${icon('board')} → ${icon('factory')}, ${icon('flute')} → ${icon('market')}. Ein Band der Stufe 1 trägt bis 20 Waren pro Minute.</li>
 <li>${icon('sawmill')} In der Sägerei-Halle: ${icon('log')} → ${icon('debarker')} Entrindung → ${icon('gangsaw')} Gattersäge → 2 ${icon('board')}. Eine Gattersäge schafft 10 Stämme pro Minute, für 20 Baumstämme braucht es zwei.</li>
-<li>${icon('conveyor')} Ein Band, das von einem Gebäude wegzeigt, ist sein Ausgang. Ein Band, das hineinzeigt, liefert an.</li>
-<li>${icon('forestry')} ${icon('market')} Forstbetrieb und Vertrieb haben nur einen Bandanschluss: hinten in der Mitte (orange = hinaus, blau = hinein). Er dreht mit dem Gebäude.</li>
+<li>${icon('conveyor')} Jedes Gebäude und jede Maschine hat genau einen Eingang (blau) und einen Ausgang (orange), dort wo das Modell eine Öffnung hat. Die Markierungen sieht man schon beim Bauen; sie drehen mit (R).</li>
+<li>${icon('forestry')} Forst: Ausgang hinten · ${icon('sawmill')} Sägerei: Rolltor ein, Glastür aus (beide vorne) · ${icon('factory')} Fabrik: hinten ein, vorne aus · ${icon('market')} Vertrieb: hinten ein.</li>
 <li>${icon('gear')} Unter Einstellungen → Grafik lässt sich das Raster ein- und ausschalten, auch das Raster, das sich dem Zoom anpasst.</li>
-<li>${icon('hall')} In der Halle laufen die Teile über ${icon('conveyor')} von Maschine zu Maschine. Bänder, die von einer Maschine wegzeigen, sind ihr Ausgang.</li>
+<li>${icon('hall')} In der Halle laufen die Teile über ${icon('conveyor')} von Maschine zu Maschine. Säge, Gattersäge und Bohrstation laufen gerade durch, Entrindung und Drechselbank machen eine Kurve.</li>
 <li>${icon('wait')} Die Maschinen sind verschieden schnell: mehrere ${icon('lathe')} und ${icon('drill')} hinter einer ${icon('saw')} lohnen sich.</li>
 <li>${icon('money')} Viele Verkäufe drücken den Preis, er erholt sich mit der Zeit.</li>
 </ul>

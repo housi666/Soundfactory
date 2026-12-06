@@ -1,4 +1,4 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 // Weltsimulation: Wald, Forstbetrieb, Foerderbaender, Saegerei und Fabrik (mit Halle), Vertrieb.
 // Kennt weder DOM noch Three.js, damit sie headless testbar ist.
 // Massstab: 1 Feld = 1 m. Foerderbaender sind 1 × 1 m grosse Weltgebaeude (type 'conveyor').
@@ -6,8 +6,9 @@ import {
   MAP_SIZE, START_MONEY, HOUR, DAY, START_HOUR, ITEMS, WORLD_BUILDINGS, ACCEPTS,
   TREE_GROW_TIME, START_FOREST_CLUSTERS, TREE_DENSITY, TREE_AREA, PRICE_DROP_PER_SALE,
   PRICE_MIN_FACTOR, PRICE_RECOVERY_PER_SEC, REFUND_RATE, STAGE1_GOAL, HALL_BUILDINGS,
-  CONVEYOR_SPEED, CONVEYOR_SPACING, DIRS, FRONT, beltGap,
+  CONVEYOR_SPEED, CONVEYOR_SPACING, DIRS, beltGap,
 } from './defs.js';
+import { portsOf } from './ports.js';
 import { Hall } from './hall.js';
 
 export function mulberry32(seed) {
@@ -87,17 +88,12 @@ export class Sim {
   }
 
   // ---------- Bauen ----------
-  // Bandanschluss (Feld ausserhalb, Mitte der Rueckseite) fuer Gebaeude mit def.port, sonst null.
-  // dir zeigt vom Gebaeude weg (nach hinten).
-  static port(type, x, z, rot = 0) {
-    if (!WORLD_BUILDINGS[type].port) return null;
-    const [w, d] = Sim.dims(type, rot);
-    const dir = (FRONT[rot % 4] + 2) % 4;
-    const mx = x + Math.floor(w / 2), mz = z + Math.floor(d / 2);
-    const [px, pz] = [[x + w, mz], [mx, z + d], [x - 1, mz], [mx, z - 1]][dir];
-    return { x: px, z: pz, dir };
+  // Band-Anschluesse { in, out } (je ein Feld ausserhalb, dir zeigt vom Gebaeude weg), siehe ports.js
+  static ports(type, x, z, rot = 0) {
+    const def = WORLD_BUILDINGS[type];
+    return portsOf(def, def.w, def.d, x, z, rot);
   }
-  portOf(b) { return Sim.port(b.type, b.x, b.z, b.rot || 0); }
+  portsOfB(b) { return Sim.ports(b.type, b.x, b.z, b.rot || 0); }
 
   // Masse einer Grundflaeche; rot = Drehung in 90°-Schritten (ungerade: Breite und Tiefe getauscht)
 
@@ -200,8 +196,8 @@ export class Sim {
       const [dx, dz] = DIRS[c.dir];
       if (!inside(x + dx, z + dz)) res.push(c);
     };
-    // Gebaeude mit Anschluss geben nur dort aus
-    const port = this.portOf(b);
+    // Gebaeude mit festem Ausgang geben nur dort aus
+    const port = this.portsOfB(b).out;
     if (port) { check(port.x, port.z); return res; }
     for (let k = 0; k < b.w; k++) { check(b.x + k, b.z - 1); check(b.x + k, b.z + b.d); }
     for (let k = 0; k < b.d; k++) { check(b.x - 1, b.z + k); check(b.x + b.w, b.z + k); }
@@ -230,10 +226,10 @@ export class Sim {
     if (outs.length) b.rr = (b.rr + 1) % outs.length;
   }
 
-  // Band c liegt am Anschluss von b (oder b hat keinen festen Anschluss)
+  // Band c liegt am Eingang von b (Gebaeude ohne festen Eingang nehmen nichts an)
   atPort(b, c) {
-    const p = this.portOf(b);
-    return !p || (p.x === c.x && p.z === c.z);
+    const p = this.portsOfB(b).in;
+    return !!p && p.x === c.x && p.z === c.z;
   }
 
   accepts(b, t) {
@@ -267,7 +263,7 @@ export class Sim {
       if ((next.dir + 2) % 4 === c.dir) { c.status = 'Gegenläufig blockiert'; return; }
       if (this.beltCanAccept(next)) { items.shift(); this.beltPut(next, head.t); c.status = 'läuft'; }
       else c.status = 'Stau';
-    } else if (!this.atPort(next, c)) c.status = 'Nur am Anschluss hinten';
+    } else if (!this.atPort(next, c)) c.status = 'Nur am markierten Eingang';
     else if (this.accepts(next, head.t)) {
       items.shift();
       this.deliver(next, head.t);

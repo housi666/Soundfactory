@@ -16,7 +16,7 @@ Pre-Alpha
 [x] Eigenes App-Icon
 
 Alpha
-[ ] Feste Band-Ein- und -Ausgänge für alle Maschinen (Halle) und Fabriken/Produktionsgebäude (Welt), wie beim Forst und Vertrieb: sichtbar markiert, drehen mit
+[x] Feste Band-Ein- und -Ausgänge für alle Maschinen (Halle) und Fabriken/Produktionsgebäude (Welt), wie beim Forst und Vertrieb: sichtbar markiert, drehen mit
 [ ] Abreissen mit Rahmen ziehen: alles im Rahmen wird entfernt; enthält er Fabriken oder Produktionsgebäude (Forst, Sägerei, Maschinen), vorher nachfragen
 [ ] Glänzende Display-Knöpfe für alle Knöpfe (P20 Glasfläche mit Lichtstreifen im gleichen Takt, aus bei «weniger Bewegung»; P21 Klick-Rückmeldung; P28 Farbe je Aufgabe)
 [ ] Forschung: Maschinen, Instrumente und Verbesserungen freischalten
@@ -75,6 +75,7 @@ ZUKUNFT
 ERLEDIGT
 
 Gross
+- 06.12.2026 Feste Band-Ein- und -Ausgänge nach Modell für Maschinen und Gebäude
 - 06.12.2026 Eigene Sägerei mit Halle: Entrindungsanlage und Gattersäge
 - 06.12.2026 Transport über Förderbänder statt LKW und Strassen, Forstbetrieb ohne Arbeiter
 - 06.12.2026 Massstab in Metern, Uhr mit Tag-Nacht-Wechsel, Tempo 0,5× bis 8×

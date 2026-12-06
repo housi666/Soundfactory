@@ -1,4 +1,4 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 // Spieldaten: Waren, Gebaeude, Balancing. Reine Daten, keine Logik.
 // Massstab: 1 Kachel = 1 Meter. Transport nur ueber Foerderbaender (Welt und Halle).
 
@@ -36,22 +36,28 @@ export const WORLD_BUILDINGS = {
   },
   forestry: {
     name: 'Forstbetrieb', w: 12, d: 10, cost: 1500, upkeep: 40,
-    radius: 20, rate: 20, fullCover: 0.8, plantTime: 2, store: 40, port: 'out',
-    desc: 'Liefert bis 20 Baumstämme pro Minute (bei 1×), wenn rund 80 % der Fläche im Umkreis bewaldet sind. Forstet selbst auf. Bandanschluss hinten in der Mitte.',
+    radius: 20, rate: 20, fullCover: 0.8, plantTime: 2, store: 40,
+    ports: { out: { side: 1 } },                       // Ausgang hinten (Sued) in der Mitte
+    desc: 'Liefert bis 20 Baumstämme pro Minute (bei 1×), wenn rund 80 % der Fläche im Umkreis bewaldet sind. Forstet selbst auf. Ausgang hinten in der Mitte.',
   },
   sawmill: {
     name: 'Sägerei', w: 24, d: 16, cost: 3000, upkeep: 40, inStore: 40, outStore: 40,
+    // Modell building-i: Rolltor vorne (Eingang), Glastuer vorne (Ausgang)
+    ports: { in: { side: 3, at: 14 }, out: { side: 3, at: 10 } },
     hall: { menu: ['conveyor', 'debarker', 'gangsaw'], inputs: ['log'], outputs: ['board'] },
-    desc: 'Sägewerk mit Halle 24 × 16 m. Baumstämme kommen per Band an, drinnen stellst du Entrindung und Gattersäge auf.',
+    desc: 'Sägewerk mit Halle 24 × 16 m. Eingang am Rolltor, Ausgang an der Glastür (beide vorne). Drinnen stellst du Entrindung und Gattersäge auf.',
   },
   factory: {
     name: 'Instrumentenfabrik', w: 30, d: 20, cost: 4000, upkeep: 60, inStore: 40, outStore: 40,
+    // Modell building-m: Tuer hinten (Eingang) und vorne (Ausgang), jeweils in der Mitte
+    ports: { in: { side: 1 }, out: { side: 3 } },
     hall: { menu: ['conveyor', 'saw', 'lathe', 'drill'], inputs: ['board'], outputs: ['flute'] },
-    desc: 'Fabrikhalle 30 × 20 m. Bretter kommen per Band an, drinnen stellst du Maschinen auf.',
+    desc: 'Fabrikhalle 30 × 20 m. Eingang hinten, Ausgang vorne (jeweils an der Tür). Drinnen stellst du Maschinen auf.',
   },
   market_ext: {
-    name: 'Vertrieb', w: 15, d: 12, cost: 0, upkeep: 0, external: true, port: 'in',
-    desc: 'Verkauft fertige Instrumente. Viele Verkäufe drücken den Preis. Bandanschluss hinten in der Mitte.',
+    name: 'Vertrieb', w: 15, d: 12, cost: 0, upkeep: 0, external: true,
+    ports: { in: { side: 1 } },                        // Eingang hinten in der Mitte
+    desc: 'Verkauft fertige Instrumente. Viele Verkäufe drücken den Preis. Eingang hinten in der Mitte.',
   },
 };
 export const WORLD_MENU = ['conveyor', 'forestry', 'sawmill', 'factory'];
@@ -65,35 +71,42 @@ export const HALL_BUILDINGS = {
   debarker: {
     name: 'Entrindungsanlage', size: 2, cost: 800, upkeep: 15,
     recipe: { in: { log: 1 }, out: { peeled: 1 }, time: 3 }, inCap: 4, outCap: 4,
+    ports: { in: { side: 2, at: 0 }, out: { side: 1, at: 1 } },   // Modell machine-bed: Kurve West → Sued
     desc: 'Sägerei 1: 1 Baumstamm → 1 entrindeter Stamm',
   },
   gangsaw: {
     name: 'Gattersäge', size: 2, cost: 1600, upkeep: 30,
     recipe: { in: { peeled: 1 }, out: { board: 2 }, time: 6 }, inCap: 4, outCap: 8,
+    ports: { in: { side: 2, at: 0 }, out: { side: 0, at: 0 } },   // Modell machine: Durchlauf West → Ost
     desc: 'Sägerei 2: 1 entrindeter Stamm → 2 Bretter',
   },
   saw: {
     name: 'Zuschnittsäge', size: 2, cost: 900, upkeep: 20,
     recipe: { in: { board: 1 }, out: { square: 4 }, time: 6 }, inCap: 4, outCap: 8,
+    ports: { in: { side: 2, at: 0 }, out: { side: 0, at: 0 } },   // Modell machine: Durchlauf West → Ost
     desc: 'Stufe 1: 1 Brett → 4 Kantel',
   },
   lathe: {
     name: 'Drechselbank', size: 2, cost: 1400, upkeep: 30,
     recipe: { in: { square: 1 }, out: { body: 1 }, time: 5 }, inCap: 4, outCap: 4,
+    ports: { in: { side: 2, at: 0 }, out: { side: 1, at: 1 } },   // Modell machine-bed: Kurve West → Sued
     desc: 'Stufe 2: 1 Kantel → 1 Flötenkorpus (gedrechselt, gebohrt)',
   },
   drill: {
     name: 'Bohr- & Stimmstation', size: 2, cost: 2000, upkeep: 40,
     recipe: { in: { body: 1 }, out: { flute: 1 }, time: 7 }, inCap: 4, outCap: 4,
+    ports: { in: { side: 2, at: 0 }, out: { side: 0, at: 0 } },   // Modell machine-window: Durchlauf West → Ost
     desc: 'Stufe 3: 1 Korpus → 1 Blockflöte (Grifflöcher, Block, Stimmen)',
   },
   dock_in: {
     name: 'Wareneingang', size: 2, cost: 0, upkeep: 0, fixed: true,
-    desc: 'Gibt angelieferte Waren auf angrenzende Förderbänder.',
+    ports: { out: { side: 1, at: 0 } },   // gibt in die Halle hinein aus (wird zur Wand passend gedreht)
+    desc: 'Gibt angelieferte Waren am markierten Ausgang auf ein Förderband.',
   },
   dock_out: {
     name: 'Warenausgang', size: 2, cost: 0, upkeep: 0, fixed: true,
-    desc: 'Nimmt fertige Waren an und gibt sie nach draussen auf die Bänder.',
+    ports: { in: { side: 1, at: 0 } },
+    desc: 'Nimmt fertige Waren am markierten Eingang an und gibt sie nach draussen auf die Bänder.',
   },
 };
 // Baeume

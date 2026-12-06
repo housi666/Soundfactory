@@ -1,4 +1,4 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 // Erzeugt aus Icons\SoundFactory.svg (Housis Vorlage) die Logo-Dateien.
 // Vorlage (Stand 06.12.2026 22:59): Konturen-Stil. Wortmarke = text5, text2, g10, path7-3;
 // Monogramm S◦F = path1, path1-2, path7-39, path7-3-7.

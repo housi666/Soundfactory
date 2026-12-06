@@ -1,4 +1,4 @@
-// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Soundfactory v0.1.6.0 · Build 10 · 2026-12-06
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Sim } from './game/sim.js';
@@ -8,14 +8,15 @@ import { loadModels } from './game/models.js';
 import { icon, BUILD_ICON } from './icons.js';
 import { initAbout, openAbout } from './about.js';
 import { settings } from './settings.js';
+import { portsOf } from './game/ports.js';
 import {
   MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, WORLD_MENU,
   STAGE1_GOAL, SPEEDS, DAY, CONVEYOR_TIERS, FRONT,
 } from './game/defs.js';
 
-const SAVE_KEY = 'soundfactory.save.v6';
-// Aeltere Spielstaende (LKW/Strassen, externe Saegerei, Vertrieb am Rand) sind nicht mehr ladbar
-for (const k of ['soundfactory.save.v2', 'soundfactory.save.v3', 'soundfactory.save.v4', 'soundfactory.save.v5']) localStorage.removeItem(k);
+const SAVE_KEY = 'soundfactory.save.v7';
+// Aeltere Spielstaende (LKW/Strassen, externe Saegerei, Vertrieb am Rand, Anschluesse ueberall) sind nicht mehr ladbar
+for (const k of ['soundfactory.save.v2', 'soundfactory.save.v3', 'soundfactory.save.v4', 'soundfactory.save.v5', 'soundfactory.save.v6']) localStorage.removeItem(k);
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString('de-CH');
 const money = n => `Fr. ${fmt(n)}`;
@@ -250,7 +251,7 @@ function updateGhost() {
   const o = buildOrigin(type, t);
   const [w, d] = rotDims(c.defs[type], state.rot);
   renderer.showGhost([{ x: o.x, z: o.z, w, d, h: state.view === 'world' ? 4 : 1, front: FRONT[state.rot], ok: c.canPlace(type, o.x, o.z, state.rot).ok,
-    port: state.view === 'world' ? Sim.port(type, o.x, o.z, state.rot) : null, portIn: c.defs[type].port === 'in' }]);
+    ports: portsOf(c.defs[type], ...dims(c.defs[type]), o.x, o.z, state.rot) }]);
   if (state.view === 'world' && c.defs[type].radius) renderer.showRing(o.x + w / 2, o.z + d / 2, c.defs[type].radius);
 }
 
