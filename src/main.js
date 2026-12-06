@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Sim } from './game/sim.js';
@@ -66,6 +66,7 @@ const state = {
   factory: null,          // betretene Fabrik
   tool: { kind: 'select' },
   dir: 0,                 // Foerderband-Richtung fuer Einzelklick
+  rot: 0,                 // Drehung beim Bauen von Gebaeuden/Maschinen (90°-Schritte)
   selected: null,         // { view, id }
   hover: null,
   drag: null,             // Startfeld beim Linienbau
@@ -78,7 +79,7 @@ function ctx() {
   if (state.view === 'world') {
     return {
       defs: WORLD_BUILDINGS, menu: WORLD_MENU, line: 'conveyor', step: 1,
-      canPlace: (t, x, z) => sim.canPlace(t, x, z),
+      canPlace: (t, x, z, rot) => sim.canPlace(t, x, z, rot),
       place: (t, x, z, dir) => sim.place(t, x, z, dir),
       rotate: (x, z) => sim.rotate(x, z),
       touch: () => { sim.dirty = true; },
@@ -203,8 +204,18 @@ function linePath(a, b, step = 1) {
 }
 
 const dims = d => [d.w ?? d.size, d.d ?? d.size];
+// Masse beim Bauen mit Drehung: ungerade Drehung tauscht Breite und Tiefe
+const rotDims = (def, rot) => { const [w, d] = dims(def); return rot % 2 ? [d, w] : [w, d]; };
+// Vorderseite des Modells je Drehung (0 = +z/Sued, dann Ost, Nord, West) als DIRS-Index
+const FRONT = [1, 0, 3, 2];
+// Gebaeude/Maschine vor dem Setzen um 90° drehen (Taste R)
+function rotateBuild() {
+  state.rot = (state.rot + 1) % 4;
+  audio.click();
+  updateGhost();
+}
 function buildOrigin(type, tile) {
-  const [w, d] = dims(ctx().defs[type]);
+  const [w, d] = rotDims(ctx().defs[type], state.rot);
   return { x: Math.round(tile.fx - w / 2), z: Math.round(tile.fz - d / 2) };
 }
 
@@ -234,8 +245,8 @@ function updateGhost() {
     return;
   }
   const o = buildOrigin(type, t);
-  const [w, d] = dims(c.defs[type]);
-  renderer.showGhost([{ x: o.x, z: o.z, w, d, h: state.view === 'world' ? 4 : 1, ok: c.canPlace(type, o.x, o.z).ok }]);
+  const [w, d] = rotDims(c.defs[type], state.rot);
+  renderer.showGhost([{ x: o.x, z: o.z, w, d, h: state.view === 'world' ? 4 : 1, front: FRONT[state.rot], ok: c.canPlace(type, o.x, o.z, state.rot).ok }]);
   if (state.view === 'world' && c.defs[type].radius) renderer.showRing(o.x + w / 2, o.z + d / 2, c.defs[type].radius);
 }
 
@@ -324,7 +335,7 @@ function click(t) {
     return;
   }
   const o = buildOrigin(type, t);
-  const r = c.place(type, o.x, o.z, 0);
+  const r = c.place(type, o.x, o.z, state.rot);
   if (r.ok) {
     audio.click();
     state.selected = { view: state.view, id: r.id };
@@ -346,6 +357,7 @@ window.addEventListener('keydown', e => {
     else if (state.view === 'hall') enterWorld();
   } else if (e.code === 'KeyR') {
     if (state.tool.kind === 'build' && state.tool.type === 'conveyor') { state.dir = (state.dir + 1) % 4; updateGhost(); }
+    else if (state.tool.kind === 'build') rotateBuild();
     else if (state.hover) { if (c.rotate(state.hover.x, state.hover.z)) audio.click(); }
   } else if (e.code === 'KeyX' || e.code === 'Delete') setTool({ kind: 'demolish' });
   else if (e.code === 'Space') { setSpeed(state.speed ? 0 : state.prevSpeed || 1); e.preventDefault(); }

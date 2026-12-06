@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
 // Weltsimulation: Wald, Forstbetrieb, Foerderbaender, Saegerei und Fabrik (mit Halle), Handelskontor.
 // Kennt weder DOM noch Three.js, damit sie headless testbar ist.
 // Massstab: 1 Feld = 1 m. Foerderbaender sind 1 × 1 m grosse Weltgebaeude (type 'conveyor').
@@ -85,17 +85,23 @@ export class Sim {
   }
 
   // ---------- Bauen ----------
-  footprint(type, x, z) {
+  // Masse einer Grundflaeche; rot = Drehung in 90°-Schritten (ungerade: Breite und Tiefe getauscht)
+  static dims(type, rot = 0) {
     const def = WORLD_BUILDINGS[type];
+    return rot % 2 ? [def.d, def.w] : [def.w, def.d];
+  }
+
+  footprint(type, x, z, rot = 0) {
+    const [w, d] = Sim.dims(type, rot);
     const cells = [];
-    for (let dz = 0; dz < def.d; dz++) for (let dx = 0; dx < def.w; dx++) cells.push([x + dx, z + dz]);
+    for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) cells.push([x + dx, z + dz]);
     return cells;
   }
 
-  canPlace(type, x, z) {
+  canPlace(type, x, z, rot = 0) {
     const def = WORLD_BUILDINGS[type];
     if (!def) return { ok: false, reason: 'Unbekannt' };
-    for (const [cx, cz] of this.footprint(type, x, z)) {
+    for (const [cx, cz] of this.footprint(type, x, z, type === 'conveyor' ? 0 : rot)) {
       if (!inBounds(cx, cz)) return { ok: false, reason: 'Ausserhalb der Karte' };
       if (this.occ[idx(cx, cz)] !== -1) return { ok: false, reason: 'Belegt' };
     }
@@ -103,15 +109,16 @@ export class Sim {
     return { ok: true };
   }
 
+  // dir: Laufrichtung (Band) bzw. Drehung in 90°-Schritten (Gebaeude)
   place(type, x, z, dir = 0, free = false) {
     const def = WORLD_BUILDINGS[type];
     if (!free) {
-      const chk = this.canPlace(type, x, z);
+      const chk = this.canPlace(type, x, z, dir);
       if (!chk.ok) return chk;
       this.spend(def.cost);
     }
     const b = this.makeBuilding(this.nextId++, type, x, z, dir);
-    for (const [cx, cz] of this.footprint(type, x, z)) {
+    for (const [cx, cz] of this.footprint(type, x, z, b.rot)) {
       const i = idx(cx, cz);
       this.occ[i] = b.id;
       this.trees.delete(i);
@@ -124,9 +131,11 @@ export class Sim {
 
   makeBuilding(id, type, x, z, dir = 0) {
     const def = WORLD_BUILDINGS[type];
-    if (type === 'conveyor') return { id, type, x, z, w: 1, d: 1, size: 1, dir, tier: def.tier, cool: 0, items: [], status: 'leer' };
+    if (type === 'conveyor') return { id, type, x, z, w: 1, d: 1, size: 1, rot: 0, dir, tier: def.tier, cool: 0, items: [], status: 'leer' };
+    const rot = dir % 4;
+    const [w, d] = Sim.dims(type, rot);
     return {
-      id, type, x, z, w: def.w, d: def.d, dir: 0,
+      id, type, x, z, w, d, rot, dir: 0,
       inBuf: {}, outBuf: {}, got: {}, progress: 0, working: false, timer: 0, acc: 0, cover: 0,
       status: 'bereit', rr: 0,
     };
@@ -159,7 +168,7 @@ export class Sim {
     let refund = Math.floor(def.cost * REFUND_RATE);
     if (b.hall) for (const p of b.hall.parts.values()) refund += Math.floor(HALL_BUILDINGS[p.type].cost * REFUND_RATE);
     this.money += refund;
-    for (const [cx, cz] of this.footprint(b.type, b.x, b.z)) this.occ[idx(cx, cz)] = -1;
+    for (const [cx, cz] of this.footprint(b.type, b.x, b.z, b.rot)) this.occ[idx(cx, cz)] = -1;
     this.buildings.delete(b.id);
     this.dirty = true;
     return { ok: true, refund };
@@ -343,7 +352,7 @@ export class Sim {
       buildings: [...this.buildings.values()].map(b => b.type === 'conveyor'
         ? { id: b.id, type: b.type, x: b.x, z: b.z, dir: b.dir, tier: b.tier, items: b.items }
         : {
-          id: b.id, type: b.type, x: b.x, z: b.z, inBuf: b.inBuf, outBuf: b.outBuf, got: b.got,
+          id: b.id, type: b.type, x: b.x, z: b.z, rot: b.rot, inBuf: b.inBuf, outBuf: b.outBuf, got: b.got,
           progress: b.progress, working: b.working, timer: b.timer, acc: b.acc,
           hall: b.hall ? b.hall.serialize() : null,
         }),
@@ -361,12 +370,12 @@ export class Sim {
     });
     for (const [i, g] of d.trees) s.trees.set(i, { g });
     for (const o of d.buildings) {
-      const b = s.makeBuilding(o.id, o.type, o.x, o.z, o.dir);
+      const b = s.makeBuilding(o.id, o.type, o.x, o.z, o.type === 'conveyor' ? o.dir : (o.rot || 0));
       if (o.type === 'conveyor') { b.items = o.items; b.tier = o.tier || 1; }
       else Object.assign(b, { inBuf: o.inBuf, outBuf: o.outBuf, got: o.got || {}, progress: o.progress, working: o.working, timer: o.timer, acc: o.acc || 0 });
       if (o.hall) b.hall = Hall.deserialize(s, b, o.hall);
       s.buildings.set(b.id, b);
-      for (const [cx, cz] of s.footprint(b.type, b.x, b.z)) s.occ[idx(cx, cz)] = b.id;
+      for (const [cx, cz] of s.footprint(b.type, b.x, b.z, b.rot)) s.occ[idx(cx, cz)] = b.id;
     }
     for (const b of s.buildings.values()) if (b.type === 'forestry') b.cover = s.forestCover(b);
     s.dirty = true;

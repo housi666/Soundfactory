@@ -17,7 +17,7 @@
   "build": {
     "appId": "ch.housi.soundfactory",
     "productName": "Soundfactory",
-    "buildVersion": "0.1.4.0",
+    "buildVersion": "0.1.4.1",
     "directories": {
       "output": "dist"
     },
@@ -40,7 +40,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Soundfactory",
-      "artifactName": "Soundfactory-Setup-v0.1.4.0-Build7.exe"
+      "artifactName": "Soundfactory-Setup-v0.1.4.1-Build8.exe"
     }
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
 // Kenney-Modelle (CC0, www.kenney.nl) laden, normieren und instanziert zeichnen.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

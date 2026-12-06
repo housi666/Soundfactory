@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
 // Headless-Test: baut die komplette Kette Wald -> Floete mit Foerderbaendern und prueft den Verkauf.
 import { Sim } from '../src/game/sim.js';
 import { MAP_SIZE } from '../src/game/defs.js';

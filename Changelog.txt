@@ -2,6 +2,11 @@ Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
 Soundfactory – Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.1.4.1 · Build 8 · 06.12.2026 23:31
+- Gebäude und Maschinen beim Bauen in 90°-Schritten drehen (Taste R); die Vorschau zeigt die Vorderseite mit einem Pfeil
+- Gedrehte Gebäude belegen die gedrehte Fläche (z. B. Sägerei 16 × 24 m) und werden so gespeichert
+- Tipps angepasst: R dreht Band oder Gebäude
+
 v0.1.4.0 · Build 7 · 06.12.2026 23:23
 - Sägerei selbst bauen (24 × 16 m) mit eigener Halle; die externe Sägerei am Kartenrand entfällt
 - Neue Maschinen in der Sägerei: Entrindungsanlage (1 Baumstamm → 1 entrindeter Stamm) und Gattersäge (1 entrindeter Stamm → 2 Bretter)

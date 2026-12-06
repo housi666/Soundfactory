@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
 // 3D-Darstellung mit Kenney-Modellen (CC0, www.kenney.nl).
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -279,7 +279,9 @@ export class Renderer {
       g.add(model);
       g.userData.h = model.userData.h;
       if (b.type === 'forestry' || b.type === 'sawmill') this.addWoodPile(g, def.w, def.d);
-      g.position.set(b.x + def.w / 2, 0, b.z + def.d / 2);
+      // Drehung in 90°-Schritten: Modell bleibt def.w × def.d, die Gruppe dreht sich um die Mitte
+      g.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
+      g.rotation.y = (b.rot || 0) * Math.PI / 2;
       g.userData.id = b.id;
       const lb = label(icon(BUILD_ICON[b.type]), def.external ? 'lbl ext' : 'lbl');
       lb.position.set(0, g.userData.h + 2, 0);
@@ -365,6 +367,7 @@ export class Renderer {
       if (p.type === 'conveyor') continue;
       const g = this.machineModel(p.type, def.size);
       g.position.set(p.x + p.size / 2, 0, p.z + p.size / 2);
+      g.rotation.y = (p.dir || 0) * Math.PI / 2;
       const lb = label(icon(BUILD_ICON[p.type]), 'lbl small');
       lb.position.set(0, g.userData.h + 0.35, 0);
       g.add(lb);
@@ -483,6 +486,18 @@ export class Renderer {
         piv.add(a);
         piv.rotation.y = DIR_ROT[c.dir];
         piv.position.set(c.x + 0.5, 0.45, c.z + 0.5);
+        this.ghost.add(piv);
+      }
+      // Vorderseite bei Gebaeuden/Maschinen: Pfeil an der vorderen Kante
+      if (c.front !== undefined) {
+        const s = Math.max(0.4, Math.min(w, d) / 5);
+        const a = new THREE.Mesh(new THREE.ConeGeometry(s * 0.6, s * 1.4, 3), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        a.rotation.x = Math.PI / 2;
+        const piv = new THREE.Group();
+        piv.add(a);
+        piv.rotation.y = DIR_ROT[c.front];
+        const [dx, dz] = [[1, 0], [0, 1], [-1, 0], [0, -1]][c.front];
+        piv.position.set(c.x + w / 2 + dx * (w / 2 + s), h + 0.2, c.z + d / 2 + dz * (d / 2 + s));
         this.ghost.add(piv);
       }
     }

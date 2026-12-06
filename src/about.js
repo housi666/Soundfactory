@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
 // Info-Fenster (P19): Tipps, Changelog, Update (P29), Rechtstexte, Support. Kopf nach P15.
 import { VERSION } from './version.js';
 import { icon } from './icons.js';
@@ -23,7 +23,7 @@ const TIPS = `
 <table class="keys">
 <tr><td>Linksklick</td><td>bauen / auswählen</td></tr>
 <tr><td>Ziehen</td><td>${icon('conveyor')} Band in L-Form</td></tr>
-<tr><td>R</td><td>${icon('rotate')} Band drehen</td></tr>
+<tr><td>R</td><td>${icon('rotate')} Band oder Gebäude drehen (90°)</td></tr>
 <tr><td>Rechts ziehen · WASD</td><td>Karte verschieben</td></tr>
 <tr><td>Mitte ziehen · Q / E</td><td>Kamera drehen</td></tr>
 <tr><td>Mausrad</td><td>zoomen</td></tr>

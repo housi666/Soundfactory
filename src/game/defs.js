@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
 // Spieldaten: Waren, Gebaeude, Balancing. Reine Daten, keine Logik.
 // Massstab: 1 Kachel = 1 Meter. Transport nur ueber Foerderbaender (Welt und Halle).
 
