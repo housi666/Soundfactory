@@ -1,4 +1,4 @@
-﻿# Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
+﻿# Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
 # Veröffentlicht das zuletzt gebaute Setup als GitHub-Release (housi666/Soundfactory).
 # - Lädt Setup und <Setup>.exe.sha256 hoch; die Update-Funktion prüft damit die Datei (P29)
 # - Release-Text = neuester Changelog-Eintrag + SHA256-Zeile

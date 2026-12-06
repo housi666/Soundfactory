@@ -1,4 +1,4 @@
-// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
+// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
 // Kenney-Modelle (CC0, www.kenney.nl) laden, normieren und instanziert zeichnen.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -10,7 +10,7 @@ export const MODEL_FILES = {
   treeSmall: 'suburban/tree-small.glb',
   forestry: 'industrial/building-h.glb',
   factory: 'industrial/building-m.glb',
-  sawmill_ext: 'industrial/building-i.glb',
+  sawmill: 'industrial/building-i.glb',
   market_ext: 'suburban/building-type-p.glb',
   planks: 'retro/planks.glb',
   pallet: 'retro/pallet.glb',

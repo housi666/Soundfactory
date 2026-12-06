@@ -1,4 +1,4 @@
-// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
+// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
 const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 const updater = require('./updater');

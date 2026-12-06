@@ -1,5 +1,5 @@
-// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
-// Weltsimulation: Wald, Forstbetrieb, Foerderbaender, externe Partner, Fabriken.
+// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Weltsimulation: Wald, Forstbetrieb, Foerderbaender, Saegerei und Fabrik (mit Halle), Handelskontor.
 // Kennt weder DOM noch Three.js, damit sie headless testbar ist.
 // Massstab: 1 Feld = 1 m. Foerderbaender sind 1 × 1 m grosse Weltgebaeude (type 'conveyor').
 import {
@@ -55,9 +55,8 @@ export class Sim {
   // ---------- Kartenerzeugung ----------
   generate() {
     const r = this.rng;
-    // Externe Partner an den Kartenraendern
+    // Externer Partner am Kartenrand
     const mkt = WORLD_BUILDINGS.market_ext;
-    this.place('sawmill_ext', 0, 15 + Math.floor(r() * 30), 0, true);
     this.place('market_ext', N - mkt.w, N - 60 + Math.floor(r() * 30), 0, true);
 
     for (let c = 0; c < START_FOREST_CLUSTERS; c++) {
@@ -117,7 +116,7 @@ export class Sim {
       this.occ[i] = b.id;
       this.trees.delete(i);
     }
-    if (type === 'factory') b.hall = new Hall(this, b).init();
+    if (def.hall) b.hall = new Hall(this, b).init();
     this.buildings.set(b.id, b);
     this.dirty = true;
     return { ok: true, id: b.id };
@@ -274,8 +273,7 @@ export class Sim {
       if (b.type === 'conveyor') { this.tickBelt(b, dt); continue; }
       upkeep += WORLD_BUILDINGS[b.type].upkeep;
       if (b.type === 'forestry') this.tickForestry(b, dt);
-      else if (b.type === 'sawmill_ext') this.tickExternal(b, dt);
-      else if (b.type === 'factory') {
+      else if (b.hall) {
         upkeep += b.hall.upkeep();
         b.hall.tick(dt);
         b.status = 'in Betrieb';
@@ -333,36 +331,12 @@ export class Sim {
     if (b.noOutput) b.status += ' · kein Ausgangsband';
   }
 
-  tickExternal(b, dt) {
-    const def = WORLD_BUILDINGS[b.type], rec = def.recipe;
-    if (!b.working) {
-      const hasIn = Object.entries(rec.in).every(([k, n]) => (b.inBuf[k] || 0) >= n);
-      const hasSpace = sum(b.outBuf) + sum(rec.out) <= def.outStore;
-      if (!hasIn) { b.status = 'wartet auf Baumstämme'; return; }
-      if (!hasSpace) { b.status = 'Lager voll – Band fehlt?'; return; }
-      for (const [k, n] of Object.entries(rec.in)) b.inBuf[k] -= n;
-      b.working = true;
-      b.progress = 0;
-    }
-    b.status = 'sägt';
-    b.progress += dt;
-    if (b.progress >= rec.time) {
-      for (const [k, n] of Object.entries(rec.out)) {
-        b.outBuf[k] = (b.outBuf[k] || 0) + n;
-        this.produced[k] += n;
-        this.spend(def.fee * n);
-      }
-      b.working = false;
-      b.progress = 0;
-    }
-  }
-
   drainEvents() { const e = this.events; this.events = []; return e; }
 
   // ---------- Speichern / Laden ----------
   serialize() {
     return {
-      v: 4, seed: this.seed, money: this.money, time: this.time, nextId: this.nextId,
+      v: 5, seed: this.seed, money: this.money, time: this.time, nextId: this.nextId,
       prices: this.prices, sold: this.sold, produced: this.produced,
       today: this.today, yesterday: this.yesterday, goalReached: this.goalReached,
       trees: [...this.trees].map(([i, t]) => [i, +t.g.toFixed(3)]),
@@ -377,7 +351,7 @@ export class Sim {
   }
 
   static deserialize(d) {
-    if (d.v !== 4) throw new Error('Alter Spielstand');
+    if (d.v !== 5) throw new Error('Alter Spielstand');
     const s = new Sim(d.seed);
     s.rng = mulberry32(d.seed + Math.floor(d.time));
     Object.assign(s, {

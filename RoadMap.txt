@@ -18,6 +18,7 @@ Pre-Alpha
 Alpha
 [ ] Forschung: Maschinen, Instrumente und Verbesserungen freischalten
 [ ] Förderband-Stufen 2 und höher festlegen (Durchsatz, Kosten)
+[ ] Tanne (fir_tree_01, Poly Haven) als Baummodell: GLB stark vereinfacht mit kleinen Texturen nötig (Blender)
 [ ] Speicherfunktion und Spielstandverwaltung: mehrere Speicherplätze mit Namen, Datum und Vorschaubild, Laden, Löschen, Autospeichern, Export/Import als Datei
 [ ] Stufe 2: weiteres Instrument (z. B. Gitarre: Korpus, Hals, Elektronik)
 [ ] Mehrere Fabriken und Hallen-Ausbau
@@ -41,6 +42,8 @@ Wichtig
 - Förderbänder in Stufen: Stufe 1 = 20 Waren/min, weitere Stufen werden später definiert
 - Forstbetrieb ohne Arbeiter: 20 Baumstämme/min bei rund 80 % Waldfläche im Umkreis
 - Begriff «Baumstamm / Baumstämme» statt «Rundholz»
+- Sägerei selbst bauen, mit eigener Halle und Maschinen (06.12.2026)
+- Tanne fir_tree_01 einbauen (später, 06.12.2026)
 - 3 Stufen von Brett zu Flöte; Bretter werden extern produziert
 - Forschung (06.12.2026)
 - Speicherfunktion und Spielstandverwaltung (06.12.2026)
@@ -66,6 +69,7 @@ ZUKUNFT
 ERLEDIGT
 
 Gross
+- 06.12.2026 Eigene Sägerei mit Halle: Entrindungsanlage und Gattersäge
 - 06.12.2026 Transport über Förderbänder statt LKW und Strassen, Forstbetrieb ohne Arbeiter
 - 06.12.2026 Massstab in Metern, Uhr mit Tag-Nacht-Wechsel, Tempo 0,5× bis 8×
 - 06.12.2026 3D-Grafik mit Kenney-Modellen

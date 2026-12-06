@@ -1,16 +1,18 @@
-// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
-// Innenleben einer Instrumentenfabrik: Raster mit Maschinen und Foerderbaendern.
+// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
+// Innenleben eines Gebaeudes mit Halle (Saegerei, Instrumentenfabrik): Raster mit Maschinen und Foerderbaendern.
+// Groesse, Baumenue und angenommene Waren kommen aus WORLD_BUILDINGS[typ].hall.
 import {
-  HALL_W, HALL_H, HALL_BUILDINGS, CONVEYOR_SPEED, CONVEYOR_SPACING,
-  FINISHED_GOODS, WORLD_BUILDINGS, REFUND_RATE, DIRS, beltGap,
+  HALL_BUILDINGS, CONVEYOR_SPEED, CONVEYOR_SPACING, WORLD_BUILDINGS, REFUND_RATE, DIRS, beltGap,
 } from './defs.js';
 
 export class Hall {
   constructor(sim, factory) {
     this.sim = sim;
     this.factory = factory;
-    this.W = HALL_W;
-    this.H = HALL_H;
+    const def = WORLD_BUILDINGS[factory.type];
+    this.cfg = def.hall;
+    this.W = def.w;
+    this.H = def.d;
     this.occ = new Int32Array(this.W * this.H).fill(-1);
     this.parts = new Map();
     this.nextId = 1;
@@ -165,9 +167,9 @@ export class Hall {
 
   accepts(p, t) {
     if (p.type === 'dock_out') {
-      if (!FINISHED_GOODS.includes(t)) return false;
+      if (!this.cfg.outputs.includes(t)) return false;
       const total = Object.values(this.factory.outBuf).reduce((a, b) => a + b, 0);
-      return total < WORLD_BUILDINGS.factory.outStore;
+      return total < WORLD_BUILDINGS[this.factory.type].outStore;
     }
     const def = HALL_BUILDINGS[p.type];
     if (!def.recipe || !(t in def.recipe.in)) return false;

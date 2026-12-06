@@ -1,4 +1,4 @@
-// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
+// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Sim } from './game/sim.js';
@@ -8,13 +8,13 @@ import { loadModels } from './game/models.js';
 import { icon, BUILD_ICON } from './icons.js';
 import { initAbout, openAbout } from './about.js';
 import {
-  MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, WORLD_MENU, HALL_MENU,
+  MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, WORLD_MENU,
   STAGE1_GOAL, SPEEDS, DAY, CONVEYOR_TIERS,
 } from './game/defs.js';
 
-const SAVE_KEY = 'soundfactory.save.v4';
-// Aeltere Spielstaende (LKW/Strassen) sind nicht mehr ladbar
-for (const k of ['soundfactory.save.v2', 'soundfactory.save.v3']) localStorage.removeItem(k);
+const SAVE_KEY = 'soundfactory.save.v5';
+// Aeltere Spielstaende (LKW/Strassen, externe Saegerei) sind nicht mehr ladbar
+for (const k of ['soundfactory.save.v2', 'soundfactory.save.v3', 'soundfactory.save.v4']) localStorage.removeItem(k);
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString('de-CH');
 const money = n => `Fr. ${fmt(n)}`;
@@ -90,7 +90,7 @@ function ctx() {
   }
   const h = state.factory.hall;
   return {
-    defs: HALL_BUILDINGS, menu: HALL_MENU, line: 'conveyor', step: 1,
+    defs: HALL_BUILDINGS, menu: h.cfg.menu, line: 'conveyor', step: 1,
     canPlace: (t, x, z) => h.canPlace(t, x, z),
     place: (t, x, z, dir) => h.place(t, x, z, dir),
     remove: (x, z) => h.remove(x, z),
@@ -131,6 +131,8 @@ function enterWorld() {
   updateTabs();
 }
 
+const hallBuildings = () => [...sim.buildings.values()].filter(b => b.hall);
+
 function updateTabs() {
   const tabs = $('#tabs');
   tabs.replaceChildren();
@@ -140,11 +142,14 @@ function updateTabs() {
   w.className = state.view === 'world' ? 'on' : '';
   w.onclick = () => state.view !== 'world' && enterWorld();
   tabs.append(w);
-  const factories = [...sim.buildings.values()].filter(b => b.type === 'factory');
-  factories.forEach((f, i) => {
+  // Ein Knopf je Gebaeude mit Halle (Saegerei, Fabrik), nummeriert je Typ
+  const halls = hallBuildings();
+  halls.forEach(f => {
+    const same = halls.filter(o => o.type === f.type);
+    const nr = same.length > 1 ? same.indexOf(f) + 1 : 0;
     const b = document.createElement('button');
-    b.innerHTML = icon('hall') + (factories.length > 1 ? `<sub>${i + 1}</sub>` : '');
-    b.title = factories.length > 1 ? `Fabrikhalle ${i + 1} (Tab)` : 'Fabrikhalle (Tab)';
+    b.innerHTML = icon(BUILD_ICON[f.type]) + (nr ? `<sub>${nr}</sub>` : '');
+    b.title = `${WORLD_BUILDINGS[f.type].name}${nr ? ' ' + nr : ''} – Halle (Tab)`;
     b.className = state.view === 'hall' && state.factory === f ? 'on' : '';
     b.onclick = () => enterHall(f);
     tabs.append(b);
@@ -279,7 +284,7 @@ canvas.addEventListener('dblclick', e => {
   if (state.view !== 'world') return;
   const t = renderer.pickTile(e.clientX, e.clientY);
   const b = t && sim.buildingAt(t.x, t.z);
-  if (b && b.type === 'factory') enterHall(b);
+  if (b && b.hall) enterHall(b);
 });
 
 function click(t) {
@@ -323,7 +328,7 @@ function click(t) {
   if (r.ok) {
     audio.click();
     state.selected = { view: state.view, id: r.id };
-    if (type === 'factory') { updateTabs(); toast(icon('factory') + ' → ' + icon('hall')); }
+    if (c.defs[type].hall) { updateTabs(); toast(icon(BUILD_ICON[type]) + ' → ' + icon('hall')); }
     renderInfo();
   } else toast(r.reason, 'err');
   updateGhost();
@@ -348,8 +353,10 @@ window.addEventListener('keydown', e => {
   else if (['NumpadSubtract', 'Minus', 'Slash'].includes(e.code)) stepSpeed(-1);
   else if (e.code === 'Tab') {
     e.preventDefault();
-    const f = [...sim.buildings.values()].find(b => b.type === 'factory');
-    if (state.view === 'world' && f) enterHall(state.factory && sim.buildings.has(state.factory.id) ? state.factory : f);
+    // Tab: Welt → Halle 1 → Halle 2 → … → Welt
+    const hb = hallBuildings();
+    const i = state.view === 'hall' ? hb.indexOf(state.factory) : -1;
+    if (i + 1 < hb.length) enterHall(hb[i + 1]);
     else if (state.view === 'hall') enterWorld();
   } else if (/^Digit[1-9]$/.test(e.code)) {
     const type = c.menu[+e.code.slice(5) - 1];
@@ -474,11 +481,7 @@ function renderInfo() {
       const rate = def.rate * Math.min(1, b.cover / def.fullCover);
       rows.push(bar('tree', b.cover, `Waldfläche im Umkreis: ${Math.round(b.cover * 100)} % (volle Leistung ab ${def.fullCover * 100} %)`));
       rows.push(`<p class="row" title="Baumstämme pro Minute (bei 1×) · Lager">${chip('log', Math.round(rate) + '/min')} · ${icon('full')}${bufList(b.outBuf)}<span class="dim">/ ${def.store}</span></p>`);
-    } else if (b.type === 'sawmill_ext') {
-      rows.push(`<p class="row" title="Eingang">${icon('dock_in')}${bufList(b.inBuf)}</p><p class="row" title="Abholbereit">${icon('dock_out')}${bufList(b.outBuf)}</p>`);
-      rows.push(bar('sawmill', b.working ? b.progress / def.recipe.time : 0, 'Sägen'));
-      rows.push(`<p class="dim small" title="Gebühr pro Brett">${icon('money')}−${def.fee} / ${icon('board')}</p>`);
-    } else if (b.type === 'factory') {
+    } else if (b.hall) {
       rows.push(`<p class="row" title="Wareneingang">${icon('dock_in')}${bufList(b.inBuf)}</p><p class="row" title="Warenausgang">${icon('dock_out')}${bufList(b.outBuf)}</p>`);
       rows.push(`<button class="primary" data-act="hall" title="Halle betreten (Tab)">${icon('hall')}</button>`);
     } else if (b.type === 'market_ext') {
@@ -518,12 +521,13 @@ function roadmap() {
   const of = t => all.filter(b => b.type === t);
   // Verbunden = Ware ist ueber ein Band angekommen
   const got = (bs, item) => bs.some(b => b.got && b.got[item]);
-  const saw = of('sawmill_ext'), mkt = of('market_ext'), fo = of('forestry'), fa = of('factory');
-  const machines = new Set(fa.flatMap(f => [...f.hall.parts.values()].map(p => p.type)));
+  const saw = of('sawmill'), mkt = of('market_ext'), fo = of('forestry'), fa = of('factory');
+  const machines = new Set([...saw, ...fa].flatMap(f => [...f.hall.parts.values()].map(p => p.type)));
   const sold = sim.sold[STAGE1_GOAL.item];
   const steps = [
     [[icon('forestry')], 'Forstbetrieb am Wald bauen', fo.length > 0],
-    [[icon('forestry'), icon('conveyor'), icon('sawmill')], 'Förderband vom Forstbetrieb zur externen Sägerei', got(saw, 'log')],
+    [[icon('forestry'), icon('conveyor'), icon('sawmill')], 'Sägerei bauen und per Band mit dem Forstbetrieb verbinden', got(saw, 'log')],
+    [[icon('sawmill'), icon('debarker'), icon('gangsaw')], 'Sägerei-Halle: Entrindungsanlage und Gattersäge', machines.has('debarker') && machines.has('gangsaw')],
     [[icon('sawmill'), icon('conveyor'), icon('factory')], 'Instrumentenfabrik bauen und per Band mit der Sägerei verbinden', got(fa, 'board')],
     [[icon('hall'), icon('saw')], 'Halle: Zuschnittsäge (Stufe 1)', machines.has('saw')],
     [[icon('hall'), icon('lathe')], 'Halle: Drechselbank (Stufe 2)', machines.has('lathe')],
@@ -561,7 +565,7 @@ function frame(now) {
   }
   // Fabrik abgerissen, waehrend man drin war
   if (state.view === 'hall' && !sim.buildings.has(state.factory.id)) enterWorld();
-  const factoryCount = [...sim.buildings.values()].filter(b => b.type === 'factory').length;
+  const factoryCount = hallBuildings().length;
   if (factoryCount !== seenFactory) { seenFactory = factoryCount; updateTabs(); }
 
   panKeys(dt);

@@ -1,4 +1,4 @@
-// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
+// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
 // Linien-Icons nach P8: Strichstärke 1.8, runde Enden, 24×24. Eigene Zeichnungen.
 const P = {
   // Werkzeuge
@@ -18,6 +18,8 @@ const P = {
   hall: '<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-6h10v6M3 21h18"/>',
   // Halle
   conveyor: '<rect x="3" y="9" width="18" height="6" rx="3"/><circle cx="7" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="17" cy="12" r="1"/><path d="M9 5h6M13 3l2 2-2 2"/>',
+  debarker: '<ellipse cx="7" cy="12" rx="2.5" ry="4"/><path d="M7 8h10M7 16h10"/><path d="M15 5l3 3-3 3M15 13l3 3-3 3"/>',
+  gangsaw: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 3v18M12 3v18M15 3v18"/><path d="M4 8h16"/>',
   saw: '<circle cx="12" cy="13" r="6"/><path d="M12 7V4M16.2 8.8l2-2M18 13h3M7.8 8.8l-2-2M6 13H3"/><circle cx="12" cy="13" r="1.5"/>',
   lathe: '<path d="M3 16h18M5 16V9h3v7M16 16V9h3v7M8 12.5h8"/><path d="M10 11v3M13 11v3"/>',
   drill: '<path d="M9 3h6v6l-1.5 2h-3L9 9z"/><path d="M12 11v6M10 13l4 2M10 16l4 2"/><path d="M5 21h14"/>',
@@ -25,6 +27,7 @@ const P = {
   dock_out: '<path d="M20 4v16M4 12h12M12 8l4 4-4 4"/>',
   // Waren
   log: '<ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12a3 5 0 0 1 0 10H6"/><circle cx="6" cy="12" r="1"/>',
+  peeled: '<ellipse cx="6" cy="12" rx="3" ry="5"/><path d="M6 7h12a3 5 0 0 1 0 10H6"/>',
   board: '<rect x="3" y="8" width="18" height="8" rx="1"/><path d="M6 12h5M13 11h5"/>',
   square: '<rect x="5" y="9" width="14" height="6" rx="0.5"/><path d="M5 9l2-2h14l-2 2M21 7v6l-2 2"/>',
   body: '<rect x="3" y="10" width="18" height="4" rx="2"/><circle cx="9" cy="12" r="0.6"/><circle cx="13" cy="12" r="0.6"/><circle cx="17" cy="12" r="0.6"/>',
@@ -63,6 +66,6 @@ export function icon(name, cls = '') {
 // Symbol je Gebaeude/Werkzeug
 export const BUILD_ICON = {
   forestry: 'forestry', factory: 'factory',
-  sawmill_ext: 'sawmill', market_ext: 'market',
-  conveyor: 'conveyor', saw: 'saw', lathe: 'lathe', drill: 'drill', dock_in: 'dock_in', dock_out: 'dock_out',
+  sawmill: 'sawmill', market_ext: 'market',
+  conveyor: 'conveyor', debarker: 'debarker', gangsaw: 'gangsaw', saw: 'saw', lathe: 'lathe', drill: 'drill', dock_in: 'dock_in', dock_out: 'dock_out',
 };

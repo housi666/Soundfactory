@@ -1,4 +1,4 @@
-// Soundfactory v0.1.3.0 · Build 6 · 2026-12-06
+// Soundfactory v0.1.4.0 · Build 7 · 2026-12-06
 // 3D-Darstellung mit Kenney-Modellen (CC0, www.kenney.nl).
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -47,7 +47,8 @@ class BeltLayer {
     const sq = new THREE.BoxGeometry(0.16, 0.16, 0.3); sq.translate(0, 0.08, 0);
     const body = new THREE.CylinderGeometry(0.07, 0.07, 0.4, 10); body.rotateX(Math.PI / 2); body.translate(0, 0.07, 0);
     const log = new THREE.CylinderGeometry(0.16, 0.16, 0.8, 9); log.rotateX(Math.PI / 2); log.translate(0, 0.16, 0);
-    for (const [k, geo] of [['square', sq], ['body', body], ['log', log]]) {
+    const peeled = new THREE.CylinderGeometry(0.14, 0.14, 0.8, 9); peeled.rotateX(Math.PI / 2); peeled.translate(0, 0.14, 0);
+    for (const [k, geo] of [['square', sq], ['body', body], ['log', log], ['peeled', peeled]]) {
       const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: ITEMS[k].color }), icap);
       im.count = 0; im.castShadow = true; im.frustumCulled = false;
       this.items[k] = { im, n: 0, begin() { this.n = 0; }, add(m) { if (this.n < icap) this.im.setMatrixAt(this.n++, m); }, end() { this.im.count = this.n; this.im.instanceMatrix.needsUpdate = true; } };
@@ -277,7 +278,7 @@ export class Renderer {
       const model = ownMaterials(fitted(b.type, 1, { fit: [def.w, def.d], fill: b.type === 'market_ext' ? 0.85 : 0.95 }));
       g.add(model);
       g.userData.h = model.userData.h;
-      if (b.type === 'forestry' || b.type === 'sawmill_ext') this.addWoodPile(g, def.w, def.d);
+      if (b.type === 'forestry' || b.type === 'sawmill') this.addWoodPile(g, def.w, def.d);
       g.position.set(b.x + def.w / 2, 0, b.z + def.d / 2);
       g.userData.id = b.id;
       const lb = label(icon(BUILD_ICON[b.type]), def.external ? 'lbl ext' : 'lbl');
@@ -377,7 +378,22 @@ export class Renderer {
   machineModel(type, size) {
     const g = new THREE.Group();
     let main;
-    if (type === 'saw') {
+    if (type === 'debarker') {
+      main = fitted('machineBed', size, { fill: 0.95 });
+      const cog = fitted('cog', 0.7);
+      cog.rotation.z = Math.PI / 2;
+      cog.position.set(0.5, main.userData.h + 0.35, 0);
+      g.add(cog);
+      g.userData.spin = cog;
+    } else if (type === 'gangsaw') {
+      main = fitted('machine', size, { fill: 0.95 });
+      for (const dx of [-0.45, 0.45]) {
+        const cog = fitted('cog', 0.8);
+        cog.position.set(dx, main.userData.h + 0.02, 0);
+        g.add(cog);
+        g.userData.spin = g.userData.spin || cog;
+      }
+    } else if (type === 'saw') {
       main = fitted('machine', size, { fill: 0.9 });
       const cog = fitted('cog', 0.9);
       cog.position.y = main.userData.h + 0.02;

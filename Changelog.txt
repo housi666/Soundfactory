@@ -2,6 +2,14 @@ Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
 Soundfactory – Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.1.4.0 · Build 7 · 06.12.2026 23:23
+- Sägerei selbst bauen (24 × 16 m) mit eigener Halle; die externe Sägerei am Kartenrand entfällt
+- Neue Maschinen in der Sägerei: Entrindungsanlage (1 Baumstamm → 1 entrindeter Stamm) und Gattersäge (1 entrindeter Stamm → 2 Bretter)
+- Neue Ware: entrindeter Stamm
+- Mehrere Hallen: Knopf je Halle in der Kopfzeile, Tab wechselt Welt → Hallen → Welt
+- Roadmap Stufe 1 und Tipps angepasst
+- Alte Spielstände (mit externer Sägerei) werden nicht mehr geladen
+
 v0.1.3.0 · Build 6 · 06.12.2026 23:17
 - Transport nur noch über Förderbänder: LKW, Strassen und Fuhrpark entfernt
 - Förderbänder in der Welt (1-m-Raster) verbinden Forstbetrieb, externe Sägerei, Fabrik und Handelskontor
