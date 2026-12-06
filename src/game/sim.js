@@ -1,12 +1,12 @@
-// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
-// Weltsimulation: Wald, Forstbetrieb, Foerderbaender, Saegerei und Fabrik (mit Halle), Handelskontor.
+// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
+// Weltsimulation: Wald, Forstbetrieb, Foerderbaender, Saegerei und Fabrik (mit Halle), Vertrieb.
 // Kennt weder DOM noch Three.js, damit sie headless testbar ist.
 // Massstab: 1 Feld = 1 m. Foerderbaender sind 1 × 1 m grosse Weltgebaeude (type 'conveyor').
 import {
   MAP_SIZE, START_MONEY, HOUR, DAY, START_HOUR, ITEMS, WORLD_BUILDINGS, ACCEPTS,
   TREE_GROW_TIME, START_FOREST_CLUSTERS, TREE_DENSITY, TREE_AREA, PRICE_DROP_PER_SALE,
   PRICE_MIN_FACTOR, PRICE_RECOVERY_PER_SEC, REFUND_RATE, STAGE1_GOAL, HALL_BUILDINGS,
-  CONVEYOR_SPEED, CONVEYOR_SPACING, DIRS, beltGap,
+  CONVEYOR_SPEED, CONVEYOR_SPACING, DIRS, FRONT, beltGap,
 } from './defs.js';
 import { Hall } from './hall.js';
 
@@ -55,16 +55,18 @@ export class Sim {
   // ---------- Kartenerzeugung ----------
   generate() {
     const r = this.rng;
-    // Externer Partner am Kartenrand
+    // Vertrieb ungefaehr in der Kartenmitte (± 15 m); rundherum 6 m frei, damit der Anschluss erreichbar ist
     const mkt = WORLD_BUILDINGS.market_ext;
-    this.place('market_ext', N - mkt.w, N - 60 + Math.floor(r() * 30), 0, true);
+    const mx = Math.round(N / 2 - mkt.w / 2 + (r() - 0.5) * 30), mz = Math.round(N / 2 - mkt.d / 2 + (r() - 0.5) * 30);
+    this.place('market_ext', mx, mz, 0, true);
+    const free = (x, z) => x >= mx - 6 && x < mx + mkt.w + 6 && z >= mz - 6 && z < mz + mkt.d + 6;
 
     for (let c = 0; c < START_FOREST_CLUSTERS; c++) {
       const cx = 30 + r() * (N - 60), cz = 20 + r() * (N - 40);
       const rad = 14 + r() * 16;
       for (let z = Math.floor(cz - rad); z <= cz + rad; z++) {
         for (let x = Math.floor(cx - rad); x <= cx + rad; x++) {
-          if (!inBounds(x, z) || this.occ[idx(x, z)] !== -1) continue;
+          if (!inBounds(x, z) || this.occ[idx(x, z)] !== -1 || free(x, z)) continue;
           const d = Math.hypot(x - cx, z - cz);
           if (d <= rad && r() < TREE_DENSITY * (1.5 - d / rad) * 1.4 && this.treeSpace(x, z)) {
             this.trees.set(idx(x, z), { g: 1 });
@@ -85,7 +87,20 @@ export class Sim {
   }
 
   // ---------- Bauen ----------
+  // Bandanschluss (Feld ausserhalb, Mitte der Rueckseite) fuer Gebaeude mit def.port, sonst null.
+  // dir zeigt vom Gebaeude weg (nach hinten).
+  static port(type, x, z, rot = 0) {
+    if (!WORLD_BUILDINGS[type].port) return null;
+    const [w, d] = Sim.dims(type, rot);
+    const dir = (FRONT[rot % 4] + 2) % 4;
+    const mx = x + Math.floor(w / 2), mz = z + Math.floor(d / 2);
+    const [px, pz] = [[x + w, mz], [mx, z + d], [x - 1, mz], [mx, z - 1]][dir];
+    return { x: px, z: pz, dir };
+  }
+  portOf(b) { return Sim.port(b.type, b.x, b.z, b.rot || 0); }
+
   // Masse einer Grundflaeche; rot = Drehung in 90°-Schritten (ungerade: Breite und Tiefe getauscht)
+
   static dims(type, rot = 0) {
     const def = WORLD_BUILDINGS[type];
     return rot % 2 ? [def.d, def.w] : [def.w, def.d];
@@ -185,6 +200,9 @@ export class Sim {
       const [dx, dz] = DIRS[c.dir];
       if (!inside(x + dx, z + dz)) res.push(c);
     };
+    // Gebaeude mit Anschluss geben nur dort aus
+    const port = this.portOf(b);
+    if (port) { check(port.x, port.z); return res; }
     for (let k = 0; k < b.w; k++) { check(b.x + k, b.z - 1); check(b.x + k, b.z + b.d); }
     for (let k = 0; k < b.d; k++) { check(b.x - 1, b.z + k); check(b.x + b.w, b.z + k); }
     return res;
@@ -210,6 +228,12 @@ export class Sim {
       if (this.beltCanAccept(c)) { this.beltPut(c, t); buf[t]--; }
     }
     if (outs.length) b.rr = (b.rr + 1) % outs.length;
+  }
+
+  // Band c liegt am Anschluss von b (oder b hat keinen festen Anschluss)
+  atPort(b, c) {
+    const p = this.portOf(b);
+    return !p || (p.x === c.x && p.z === c.z);
   }
 
   accepts(b, t) {
@@ -243,7 +267,8 @@ export class Sim {
       if ((next.dir + 2) % 4 === c.dir) { c.status = 'Gegenläufig blockiert'; return; }
       if (this.beltCanAccept(next)) { items.shift(); this.beltPut(next, head.t); c.status = 'läuft'; }
       else c.status = 'Stau';
-    } else if (this.accepts(next, head.t)) {
+    } else if (!this.atPort(next, c)) c.status = 'Nur am Anschluss hinten';
+    else if (this.accepts(next, head.t)) {
       items.shift();
       this.deliver(next, head.t);
       c.status = 'läuft';

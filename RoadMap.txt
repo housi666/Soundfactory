@@ -5,7 +5,7 @@ Version 0.1.1.0 · Build 2 · 06.12.2026 · Phase: Pre-Alpha
 FAHRPLAN
 
 Pre-Alpha
-[x] Spielbare Kette Wald → Forstbetrieb → Förderband → externe Sägerei → Fabrikhalle → Handelskontor
+[x] Spielbare Kette Wald → Forstbetrieb → Förderband → externe Sägerei → Fabrikhalle → Handelskontor (heute: Vertrieb)
 [x] Fabrikhalle mit 3 Maschinenstufen (Brett → Kantel → Korpus → Blockflöte)
 [x] 3D-Grafik mit Kenney-Modellen
 [x] Symbole statt Text

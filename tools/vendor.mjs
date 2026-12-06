@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
+// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
 // Kopiert die benoetigten Three.js-Dateien nach src/vendor/three,
 // damit sie sicher in der EXE landen (electron-builder laesst "examples" weg).
 import fs from 'node:fs';

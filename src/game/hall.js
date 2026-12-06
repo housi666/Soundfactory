@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
+// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
 // Innenleben eines Gebaeudes mit Halle (Saegerei, Instrumentenfabrik): Raster mit Maschinen und Foerderbaendern.
 // Groesse, Baumenue und angenommene Waren kommen aus WORLD_BUILDINGS[typ].hall.
 import {

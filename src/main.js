@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
+// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Sim } from './game/sim.js';
@@ -7,14 +7,15 @@ import { Audio } from './game/audio.js';
 import { loadModels } from './game/models.js';
 import { icon, BUILD_ICON } from './icons.js';
 import { initAbout, openAbout } from './about.js';
+import { settings } from './settings.js';
 import {
   MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, WORLD_MENU,
-  STAGE1_GOAL, SPEEDS, DAY, CONVEYOR_TIERS,
+  STAGE1_GOAL, SPEEDS, DAY, CONVEYOR_TIERS, FRONT,
 } from './game/defs.js';
 
-const SAVE_KEY = 'soundfactory.save.v5';
-// Aeltere Spielstaende (LKW/Strassen, externe Saegerei) sind nicht mehr ladbar
-for (const k of ['soundfactory.save.v2', 'soundfactory.save.v3', 'soundfactory.save.v4']) localStorage.removeItem(k);
+const SAVE_KEY = 'soundfactory.save.v6';
+// Aeltere Spielstaende (LKW/Strassen, externe Saegerei, Vertrieb am Rand) sind nicht mehr ladbar
+for (const k of ['soundfactory.save.v2', 'soundfactory.save.v3', 'soundfactory.save.v4', 'soundfactory.save.v5']) localStorage.removeItem(k);
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString('de-CH');
 const money = n => `Fr. ${fmt(n)}`;
@@ -33,6 +34,10 @@ const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(sim.serialize()
 await loadModels(p => { $('#loading b').style.width = `${Math.round(p * 100)}%`; });
 $('#loading').remove();
 const renderer = new Renderer($('#view'));
+// Grafik-Einstellungen: Raster an/aus und Zoom-Raster
+const applyGrid = () => renderer.setGrid(settings.get('grid'), settings.get('gridZoom'));
+applyGrid();
+window.addEventListener('sf-settings', applyGrid);
 const audio = new Audio();
 const controls = new MapControls(renderer.camera, renderer.gl.domElement);
 controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
@@ -206,8 +211,6 @@ function linePath(a, b, step = 1) {
 const dims = d => [d.w ?? d.size, d.d ?? d.size];
 // Masse beim Bauen mit Drehung: ungerade Drehung tauscht Breite und Tiefe
 const rotDims = (def, rot) => { const [w, d] = dims(def); return rot % 2 ? [d, w] : [w, d]; };
-// Vorderseite des Modells je Drehung (0 = +z/Sued, dann Ost, Nord, West) als DIRS-Index
-const FRONT = [1, 0, 3, 2];
 // Gebaeude/Maschine vor dem Setzen um 90° drehen (Taste R)
 function rotateBuild() {
   state.rot = (state.rot + 1) % 4;
@@ -246,7 +249,8 @@ function updateGhost() {
   }
   const o = buildOrigin(type, t);
   const [w, d] = rotDims(c.defs[type], state.rot);
-  renderer.showGhost([{ x: o.x, z: o.z, w, d, h: state.view === 'world' ? 4 : 1, front: FRONT[state.rot], ok: c.canPlace(type, o.x, o.z, state.rot).ok }]);
+  renderer.showGhost([{ x: o.x, z: o.z, w, d, h: state.view === 'world' ? 4 : 1, front: FRONT[state.rot], ok: c.canPlace(type, o.x, o.z, state.rot).ok,
+    port: state.view === 'world' ? Sim.port(type, o.x, o.z, state.rot) : null, portIn: c.defs[type].port === 'in' }]);
   if (state.view === 'world' && c.defs[type].radius) renderer.showRing(o.x + w / 2, o.z + d / 2, c.defs[type].radius);
 }
 
@@ -425,7 +429,9 @@ $('#sound').innerHTML = icon('soundOn');
 $('#savebtn').innerHTML = icon('save');
 $('#newgame').innerHTML = icon('newgame');
 $('#infobtn').innerHTML = icon('info');
-$('#infobtn').onclick = () => openAbout();
+$('#infobtn').onclick = () => openAbout('tips');
+$('#setbtn').innerHTML = icon('gear');
+$('#setbtn').onclick = () => openAbout('settings');
 $('#sound').onclick = () => {
   audio.enabled = !audio.enabled;
   $('#sound').innerHTML = icon(audio.enabled ? 'soundOn' : 'soundOff');
@@ -538,13 +544,13 @@ function roadmap() {
   const sold = sim.sold[STAGE1_GOAL.item];
   const steps = [
     [[icon('forestry')], 'Forstbetrieb am Wald bauen', fo.length > 0],
-    [[icon('forestry'), icon('conveyor'), icon('sawmill')], 'Sägerei bauen und per Band mit dem Forstbetrieb verbinden', got(saw, 'log')],
+    [[icon('forestry'), icon('conveyor'), icon('sawmill')], 'Sägerei bauen und per Band mit dem Forstbetrieb verbinden (Anschluss hinten)', got(saw, 'log')],
     [[icon('sawmill'), icon('debarker'), icon('gangsaw')], 'Sägerei-Halle: Entrindungsanlage und Gattersäge', machines.has('debarker') && machines.has('gangsaw')],
     [[icon('sawmill'), icon('conveyor'), icon('factory')], 'Instrumentenfabrik bauen und per Band mit der Sägerei verbinden', got(fa, 'board')],
     [[icon('hall'), icon('saw')], 'Halle: Zuschnittsäge (Stufe 1)', machines.has('saw')],
     [[icon('hall'), icon('lathe')], 'Halle: Drechselbank (Stufe 2)', machines.has('lathe')],
     [[icon('hall'), icon('drill')], 'Halle: Bohr- & Stimmstation (Stufe 3)', machines.has('drill')],
-    [[icon('factory'), icon('conveyor'), icon('market')], 'Fabrik per Band mit dem Handelskontor verbinden', got(mkt, 'flute')],
+    [[icon('factory'), icon('conveyor'), icon('market')], 'Fabrik per Band mit dem Vertrieb verbinden (Anschluss hinten)', got(mkt, 'flute')],
     [[icon('flute'), `${Math.min(sold, STAGE1_GOAL.count)}/${STAGE1_GOAL.count}`], `${STAGE1_GOAL.count} Blockflöten verkaufen`, sold >= STAGE1_GOAL.count],
   ];
   const firstOpen = steps.findIndex(s => !s[2]);

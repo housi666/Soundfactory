@@ -2,6 +2,14 @@ Soundfactory v0.1.1.0 · Build 2 · 2026-12-06
 Soundfactory – Changelog
 Neueste Version zuerst. Zeiten = Schweizer Zeit
 
+v0.1.5.0 · Build 9 · 06.12.2026 23:37
+- Neu: Einstellungen (Zahnrad in der Kopfzeile) mit Abschnitt Grafik
+- Raster ein- und ausschaltbar; Zoom-Raster (nah 1 m, mittel 5 m, fern 25 m) ebenfalls schaltbar
+- Forstbetrieb und Vertrieb haben einen Bandanschluss hinten in der Mitte (orange = hinaus, blau = hinein), er dreht mit dem Gebäude
+- Handelskontor heisst jetzt Vertrieb und steht ungefähr in der Kartenmitte
+- Korrektur: Vorderseite der Gebäude (Tür) zeigt ungedreht nach Norden, der Pfeil beim Drehen stimmt jetzt
+- Alte Spielstände werden nicht mehr geladen (neue Anschlüsse und Lage des Vertriebs)
+
 v0.1.4.1 · Build 8 · 06.12.2026 23:31
 - Gebäude und Maschinen beim Bauen in 90°-Schritten drehen (Taste R); die Vorschau zeigt die Vorderseite mit einem Pfeil
 - Gedrehte Gebäude belegen die gedrehte Fläche (z. B. Sägerei 16 × 24 m) und werden so gespeichert

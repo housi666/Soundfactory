@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
+// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
 // Headless-Test: baut die komplette Kette Wald -> Floete mit Foerderbaendern und prueft den Verkauf.
 import { Sim } from '../src/game/sim.js';
 import { MAP_SIZE } from '../src/game/defs.js';
@@ -26,9 +26,24 @@ for (let z = fcz - 20; z <= fcz + 20; z += 2) for (let x = fcx - 20; x <= fcx + 
 }
 // Baender (Richtung 0 = Ost, 2 = West)
 const line = (x0, x1, z, dir) => { let ok = true; for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) ok = sim.place('conveyor', x, z, dir).ok && ok; return ok; };
-check(line(34, 49, 55, 2), 'Band Forst → Sägerei');
+// Forst-Anschluss hinten (Sued, Mitte): (56, 60)
+check(line(34, 56, 60, 2), 'Band Forst (Anschluss hinten) → Sägerei');
 check(line(34, 99, 48, 0), 'Band Sägerei → Fabrik');
-check(line(130, 284, 55, 0), 'Band Fabrik → Handelskontor');
+// Vertrieb-Anschluss hinten (Sued, Mitte): (292, 62) – Band suedwaerts, ostwaerts auf z 63, dann nordwaerts hinein
+let okV = true;
+for (let z = 55; z <= 62; z++) okV = sim.place('conveyor', 130, z, 1).ok && okV;
+okV = line(130, 291, 63, 0) && okV;
+for (let z = 62; z <= 63; z++) okV = sim.place('conveyor', 292, z, 3).ok && okV;
+check(okV, 'Band Fabrik → Vertrieb (Anschluss hinten)');
+const sp = Sim.port('forestry', 50, 50, 0), mp = Sim.port('market_ext', MAP_SIZE - 15, 50, 0);
+check(sp.x === 56 && sp.z === 60 && mp.x === 292 && mp.z === 62, 'Anschlüsse hinten in der Mitte');
+// Band seitlich am Vertrieb liefert nicht
+const side = new Sim(1); side.money = 1e5; side.place('market_ext', 100, 100, 0, true); side.place('conveyor', 99, 105, 0);
+side.buildingAt(99, 105).items.push({ t: 'flute', p: 1 }); side.tick(0.1);
+check(side.sold.flute === 0 && side.buildingAt(99, 105).status === 'Nur am Anschluss hinten', 'Seitliches Band wird abgewiesen');
+// Gedrehter Forst: Anschluss wandert mit (Drehung 1: Tuer West → Rueckseite Ost)
+const rp = Sim.port('forestry', 50, 50, 1);
+check(rp.dir === 0 && rp.x === 60 && rp.z === 56, 'Anschluss dreht mit');
 forest.cover = sim.forestCover(forest);
 check(forest.cover >= 0.8, `Waldanteil ${Math.round(forest.cover * 100)} %`);
 

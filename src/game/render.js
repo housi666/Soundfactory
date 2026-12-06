@@ -1,10 +1,11 @@
-// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
+// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
 // 3D-Darstellung mit Kenney-Modellen (CC0, www.kenney.nl).
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { MAP_SIZE, ITEMS, WORLD_BUILDINGS, HALL_BUILDINGS, DIRS } from './defs.js';
 import { fitted, Instancer } from './models.js';
 import { icon, BUILD_ICON } from '../icons.js';
+import { Sim } from './sim.js';
 
 const N = MAP_SIZE;
 const COLORS = { ground: 0x6f8f4e, hallWall: 0x4a4d6a, sky: 0xa9c4d8, night: 0x0b1530, dusk: 0xe39a6c, hallBg: 0x23252f };
@@ -207,11 +208,17 @@ export class Renderer {
     ground.position.set(N / 2, 0, N / 2);
     ground.receiveShadow = true;
     scene.add(ground);
-    // Hilfsraster alle 5 m
-    const grid = new THREE.GridHelper(N, N / 5, 0x000000, 0x000000);
-    grid.position.set(N / 2, 0.02, N / 2);
-    grid.material.opacity = 0.06; grid.material.transparent = true;
-    scene.add(grid);
+    // Hilfsraster 1 m / 5 m / 25 m; welches sichtbar ist, entscheidet updateGrid() je nach Zoom
+    this.grids = {};
+    for (const [step, op] of [[1, 0.05], [5, 0.07], [25, 0.09]]) {
+      const grid = new THREE.GridHelper(N, N / step, 0x000000, 0x000000);
+      grid.position.set(N / 2, 0.02 + step * 0.0004, N / 2);
+      grid.material.opacity = op; grid.material.transparent = true; grid.material.depthWrite = false;
+      grid.visible = step === 5;
+      scene.add(grid);
+      this.grids[step] = grid;
+    }
+    this.gridMode = { on: true, zoom: true };
 
     this.treeBig = new Instancer(fitted('treeLarge', 1, { height: TREE_H }), 20000);
     this.treeYoung = new Instancer(fitted('treeSmall', 1, { height: TREE_H * 0.7 }), 20000);
@@ -283,12 +290,29 @@ export class Renderer {
       g.position.set(b.x + b.w / 2, 0, b.z + b.d / 2);
       g.rotation.y = (b.rot || 0) * Math.PI / 2;
       g.userData.id = b.id;
+      const port = Sim.port(b.type, b.x, b.z, b.rot || 0);
+      if (port) this.worldBuildings.add(this.portMarker(port, def.port === 'in'));
       const lb = label(icon(BUILD_ICON[b.type]), def.external ? 'lbl ext' : 'lbl');
       lb.position.set(0, g.userData.h + 2, 0);
       g.add(lb);
       this.worldBuildings.add(g);
     }
     sim.dirty = false;
+  }
+
+  // Bandanschluss: dunkle Platte mit Pfeil (hinaus oder hinein)
+  portMarker(port, inward, ghost = false) {
+    const g = new THREE.Group();
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.96),
+      new THREE.MeshBasicMaterial({ color: inward ? 0x2f6fb0 : 0xd08a2a, transparent: ghost, opacity: ghost ? 0.8 : 1 }));
+    plate.position.y = 0.03;
+    const a = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.5, 3), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    a.rotation.x = Math.PI / 2;
+    a.position.y = 0.1;
+    g.add(plate, a);
+    g.rotation.y = DIR_ROT[inward ? (port.dir + 2) % 4 : port.dir];
+    g.position.set(port.x + 0.5, 0, port.z + 0.5);
+    return g;
   }
 
   // Holzstapel auf Paletten (Palette ~1,2 m) in einer Ecke des Gelaendes
@@ -488,6 +512,7 @@ export class Renderer {
         piv.position.set(c.x + 0.5, 0.45, c.z + 0.5);
         this.ghost.add(piv);
       }
+      if (c.port) this.ghost.add(this.portMarker(c.port, c.portIn, true));
       // Vorderseite bei Gebaeuden/Maschinen: Pfeil an der vorderen Kante
       if (c.front !== undefined) {
         const s = Math.max(0.4, Math.min(w, d) / 5);
@@ -520,7 +545,18 @@ export class Renderer {
     }
   }
 
+  // Raster je nach Kamerahoehe: nah 1 m (mit 5-m-Linien), mittel 5 m, fern 25 m
+  setGrid(on, zoom) { this.gridMode = { on, zoom }; }
+  updateGrid() {
+    const { on, zoom } = this.gridMode;
+    const h = this.camera.position.y;
+    const pick = !zoom ? [5] : h < 45 ? [1, 5] : h < 160 ? [5] : [5, 25];
+    for (const step of [1, 5, 25]) this.grids[step].visible = on && pick.includes(step);
+    if (zoom && h >= 160) this.grids[5].material.opacity = 0.03; else this.grids[5].material.opacity = 0.07;
+  }
+
   render() {
+    if (this.view === 'world') this.updateGrid();
     this.gl.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
   }

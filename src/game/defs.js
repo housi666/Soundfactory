@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
+// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
 // Spieldaten: Waren, Gebaeude, Balancing. Reine Daten, keine Logik.
 // Massstab: 1 Kachel = 1 Meter. Transport nur ueber Foerderbaender (Welt und Halle).
 
@@ -36,8 +36,8 @@ export const WORLD_BUILDINGS = {
   },
   forestry: {
     name: 'Forstbetrieb', w: 12, d: 10, cost: 1500, upkeep: 40,
-    radius: 20, rate: 20, fullCover: 0.8, plantTime: 2, store: 40,
-    desc: 'Liefert bis 20 Baumstämme pro Minute (bei 1×), wenn rund 80 % der Fläche im Umkreis bewaldet sind. Forstet selbst auf.',
+    radius: 20, rate: 20, fullCover: 0.8, plantTime: 2, store: 40, port: 'out',
+    desc: 'Liefert bis 20 Baumstämme pro Minute (bei 1×), wenn rund 80 % der Fläche im Umkreis bewaldet sind. Forstet selbst auf. Bandanschluss hinten in der Mitte.',
   },
   sawmill: {
     name: 'Sägerei', w: 24, d: 16, cost: 3000, upkeep: 40, inStore: 40, outStore: 40,
@@ -50,8 +50,8 @@ export const WORLD_BUILDINGS = {
     desc: 'Fabrikhalle 30 × 20 m. Bretter kommen per Band an, drinnen stellst du Maschinen auf.',
   },
   market_ext: {
-    name: 'Handelskontor', w: 15, d: 12, cost: 0, upkeep: 0, external: true,
-    desc: 'Kauft fertige Instrumente. Viele Verkäufe drücken den Preis.',
+    name: 'Vertrieb', w: 15, d: 12, cost: 0, upkeep: 0, external: true, port: 'in',
+    desc: 'Verkauft fertige Instrumente. Viele Verkäufe drücken den Preis. Bandanschluss hinten in der Mitte.',
   },
 };
 export const WORLD_MENU = ['conveyor', 'forestry', 'sawmill', 'factory'];
@@ -124,3 +124,5 @@ export const STAGE1_GOAL = { item: 'flute', count: 50 };
 
 // Richtungen: 0 = +x (Ost), 1 = +z (Sued), 2 = -x (West), 3 = -z (Nord)
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+// Vorderseite (Tuer) eines Gebaeudes je Drehung: ungedreht Nord (-z), dann West, Sued, Ost
+export const FRONT = [3, 2, 1, 0];

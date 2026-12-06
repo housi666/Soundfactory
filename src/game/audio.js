@@ -1,4 +1,4 @@
-// Soundfactory v0.1.4.1 · Build 8 · 2026-12-06
+// Soundfactory v0.1.5.0 · Build 9 · 2026-12-06
 // Kleiner Flötenton per Web Audio, wenn eine Blockflöte verkauft wird.
 const PENTA = [0, 2, 4, 7, 9, 12, 14];
 
