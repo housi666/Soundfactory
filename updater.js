@@ -20,7 +20,8 @@ function compare(a, b) {
 }
 
 async function getJson(url) {
-  const res = await net.fetch(url, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Soundfactory-Updater' } });
+  // no-store: nie eine zwischengespeicherte Antwort verwenden (sonst meldet die App ein altes Release)
+  const res = await net.fetch(url, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Soundfactory-Updater' } });
   if (res.status === 404) throw new Error('Noch kein Release auf GitHub gefunden.');
   if (!res.ok) throw new Error(`GitHub antwortet mit ${res.status}.`);
   return res.json();
